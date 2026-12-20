@@ -105,7 +105,29 @@ class TestBeonuxRecovery(unittest.TestCase):
             (linux_dir / "beonux_0.0.1.efi").unlink()
             empty_res = run_cli("--efi", str(efi), "rollback")
             self.assertNotEqual(empty_res.returncode, 0)
-            self.assertIn("No healthy UKI slots", empty_res.stderr)
+            self.assertIn("No blessed UKI slot exists", empty_res.stderr)
+
+    def test_rollback_refuses_unblessed_trial_when_no_blessed_slot_exists(self) -> None:
+        """With 1 unblessed trial (+2-0) and 1 exhausted (+0-3) slot, rollback MUST refuse and report no blessed slot."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            loader_dir = efi / "loader"
+            linux_dir.mkdir(parents=True)
+            loader_dir.mkdir(parents=True)
+            (linux_dir / "beonux_0.0.2+2-0.efi").write_bytes(b"slot-trial-unblessed")
+            (linux_dir / "beonux_0.0.3+0-3.efi").write_bytes(b"slot-exhausted")
+            (loader_dir / "loader.conf").write_text("timeout 3\ndefault beonux_0.0.3+0-3.efi\n", encoding="utf-8")
+
+            res = run_cli("--efi", str(efi), "rollback")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("No blessed UKI slot exists", res.stderr)
+
+            # Adding a genuinely blessed slot allows rollback to select ONLY the blessed slot
+            (linux_dir / "beonux_0.0.1.efi").write_bytes(b"slot-blessed")
+            ok = run_cli("--efi", str(efi), "rollback")
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("default beonux_0.0.1.efi", (loader_dir / "loader.conf").read_text(encoding="utf-8"))
 
     def test_install_entry_and_verify_sha256(self) -> None:
         """Function `test_install_entry_and_verify_sha256`."""

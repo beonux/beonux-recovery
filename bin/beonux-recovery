@@ -106,27 +106,30 @@ cmd_rollback() {
     local chosen="${1:-}"
     local loader_conf="${EFI_DIR}/loader/loader.conf"
     if [ -z "$chosen" ]; then
-        local good=()
+        local blessed=()
+        local trial=()
         local failed=()
         while IFS= read -r entry; do
             [ -z "$entry" ] && continue
             if [[ "$entry" =~ \+0-[0-9]+\.efi$ ]]; then
                 failed+=("$entry")
+            elif [[ "$entry" =~ \+[1-9][0-9]*-[0-9]+\.efi$ ]]; then
+                trial+=("$entry")
             else
-                good+=("$entry")
+                blessed+=("$entry")
             fi
         done < <(list_uki_entries)
 
-        if [ "${#good[@]}" -eq 0 ]; then
-            die "No healthy UKI slots available for rollback."
-        elif [ "${#good[@]}" -eq 1 ]; then
-            if [ "${#failed[@]}" -ge 1 ]; then
-                chosen="${good[0]}"
+        if [ "${#blessed[@]}" -eq 0 ]; then
+            die "No blessed UKI slot exists for rollback (unblessed_trial=${#trial[@]}, exhausted=${#failed[@]}). Pass --slot <file> to override explicitly."
+        elif [ "${#blessed[@]}" -eq 1 ]; then
+            if [ "${#failed[@]}" -ge 1 ] || [ "${#trial[@]}" -ge 1 ]; then
+                chosen="${blessed[0]}"
             else
-                die "Only 1 healthy UKI slot present and no failed slot to roll back from."
+                die "Only 1 blessed UKI slot exists and no failed or trial slot to roll back from."
             fi
         else
-            chosen="${good[$((${#good[@]} - 2))]}"
+            chosen="${blessed[$((${#blessed[@]} - 2))]}"
         fi
     fi
 
