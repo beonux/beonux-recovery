@@ -1,0 +1,12 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/bin/beonux-recovery
+
+[Action]
+Description = Refreshing Beonux OS EFI recovery environment...
+When = PostTransaction
+Exec = /usr/libexec/beonux-recovery/build-recovery-uki.sh
+NeedsTargets
