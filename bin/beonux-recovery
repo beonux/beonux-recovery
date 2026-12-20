@@ -61,7 +61,7 @@ list_uki_entries() {
     if [ ! -d "$linux_dir" ]; then
         return 0
     fi
-    find "$linux_dir" -maxdepth 1 -type f -name 'beonux-*.efi' ! -name 'beonux-recovery*.efi' -printf '%f\n' | sort -V
+    find "$linux_dir" -maxdepth 1 -type f \( -name 'beonux-*.efi' -o -name 'beonux_*.efi' \) ! -name 'beonux-recovery*.efi' -printf '%f\n' | sort -V
 }
 
 cmd_slots() {
@@ -107,17 +107,27 @@ cmd_rollback() {
     local loader_conf="${EFI_DIR}/loader/loader.conf"
     if [ -z "$chosen" ]; then
         local good=()
+        local failed=()
         while IFS= read -r entry; do
             [ -z "$entry" ] && continue
-            if [[ ! "$entry" =~ \+0-[0-9]+\.efi$ ]]; then
+            if [[ "$entry" =~ \+0-[0-9]+\.efi$ ]]; then
+                failed+=("$entry")
+            else
                 good+=("$entry")
             fi
         done < <(list_uki_entries)
 
-        if [ "${#good[@]}" -lt 2 ]; then
-            die "Need at least 2 known-good UKI slots to roll back automatically (found ${#good[@]})."
+        if [ "${#good[@]}" -eq 0 ]; then
+            die "No healthy UKI slots available for rollback."
+        elif [ "${#good[@]}" -eq 1 ]; then
+            if [ "${#failed[@]}" -ge 1 ]; then
+                chosen="${good[0]}"
+            else
+                die "Only 1 healthy UKI slot present and no failed slot to roll back from."
+            fi
+        else
+            chosen="${good[$((${#good[@]} - 2))]}"
         fi
-        chosen="${good[$((${#good[@]} - 2))]}"
     fi
 
     if [ ! -f "${EFI_DIR}/EFI/Linux/${chosen}" ]; then

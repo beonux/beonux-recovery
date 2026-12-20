@@ -83,6 +83,30 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertIn("default beonux-0.0.1.efi", conf)
             self.assertNotIn("default beonux-0.0.2.efi", conf)
 
+    def test_rollback_recovers_single_blessed_slot_when_candidate_exhausted(self) -> None:
+        """With 1 blessed slot and 1 exhausted (+0-3) slot, rollback MUST select the blessed slot."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            loader_dir = efi / "loader"
+            linux_dir.mkdir(parents=True)
+            loader_dir.mkdir(parents=True)
+            (linux_dir / "beonux_0.0.1.efi").write_bytes(b"slot-a-blessed")
+            (linux_dir / "beonux_0.0.2+0-3.efi").write_bytes(b"slot-b-exhausted")
+            (loader_dir / "loader.conf").write_text("timeout 3\ndefault beonux_0.0.2+0-3.efi\n", encoding="utf-8")
+
+            res = run_cli("--efi", str(efi), "rollback")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            conf = (loader_dir / "loader.conf").read_text(encoding="utf-8")
+            self.assertIn("default beonux_0.0.1.efi", conf)
+            self.assertNotIn("default beonux_0.0.2+0-3.efi", conf)
+
+            # With zero healthy slots, rollback MUST fail cleanly
+            (linux_dir / "beonux_0.0.1.efi").unlink()
+            empty_res = run_cli("--efi", str(efi), "rollback")
+            self.assertNotEqual(empty_res.returncode, 0)
+            self.assertIn("No healthy UKI slots", empty_res.stderr)
+
     def test_install_entry_and_verify_sha256(self) -> None:
         """Function `test_install_entry_and_verify_sha256`."""
         with tempfile.TemporaryDirectory() as td:
