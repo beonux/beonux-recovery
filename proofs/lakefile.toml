@@ -1,0 +1,6 @@
+name = "beonuxrecoveryproofs"
+version = "0.0.1"
+defaultTargets = ["BeonuxRecoveryProofs"]
+
+[[lean_lib]]
+name = "BeonuxRecoveryProofs"

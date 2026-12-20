@@ -13,6 +13,7 @@ BUILD_SCRIPT = ROOT / "scripts" / "build-recovery-uki.sh"
 
 
 def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Function `run_cli`."""
     merged = os.environ.copy()
     if env:
         merged.update(env)
@@ -26,7 +27,9 @@ def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.Complet
 
 
 class TestBeonuxRecovery(unittest.TestCase):
+    """Class `TestBeonuxRecovery`."""
     def test_version_and_help(self) -> None:
+        """Function `test_version_and_help`."""
         res = run_cli("version")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("beonux-recovery 0.0.1", res.stdout)
@@ -37,6 +40,7 @@ class TestBeonuxRecovery(unittest.TestCase):
         self.assertIn("snapshots", help_res.stdout)
 
     def test_slots_and_status_classification(self) -> None:
+        """Function `test_slots_and_status_classification`."""
         with tempfile.TemporaryDirectory() as td:
             efi = Path(td) / "efi"
             linux_dir = efi / "EFI" / "Linux"
@@ -56,6 +60,7 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertNotIn("beonux-recovery.efi  ", res.stdout)
 
     def test_rollback_pins_previous_good_slot(self) -> None:
+        """Function `test_rollback_pins_previous_good_slot`."""
         with tempfile.TemporaryDirectory() as td:
             efi = Path(td) / "efi"
             linux_dir = efi / "EFI" / "Linux"
@@ -79,6 +84,7 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertNotIn("default beonux-0.0.2.efi", conf)
 
     def test_install_entry_and_verify_sha256(self) -> None:
+        """Function `test_install_entry_and_verify_sha256`."""
         with tempfile.TemporaryDirectory() as td:
             efi = Path(td) / "efi"
             linux_dir = efi / "EFI" / "Linux"
@@ -106,6 +112,7 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertIn("SHA-256 mismatch", bad.stderr)
 
     def test_snapshots_listing(self) -> None:
+        """Function `test_snapshots_listing`."""
         with tempfile.TemporaryDirectory() as td:
             snaps = Path(td) / ".snapshots"
             (snaps / "1" / "snapshot").mkdir(parents=True)
@@ -117,6 +124,7 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertIn("2", res.stdout)
 
     def test_build_recovery_uki_dry_run_and_mkinitcpio_config(self) -> None:
+        """Function `test_build_recovery_uki_dry_run_and_mkinitcpio_config`."""
         with tempfile.TemporaryDirectory() as td:
             env = os.environ.copy()
             env["BEONUX_DRY_RUN"] = "1"

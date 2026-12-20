@@ -40,3 +40,11 @@ verify-install:
 		test -f "$$stage/usr/share/libalpm/hooks/90-beonux-recovery.hook" && \
 		test -f "$$stage/usr/share/beonux-recovery/loader-entry.conf" && \
 		echo "[verify-install] Staged FHS install and permissions verified."
+
+.PHONY: bench
+bench:
+	@bash scripts/bench.sh
+
+.PHONY: coverage
+coverage:
+	@bash scripts/coverage.sh
