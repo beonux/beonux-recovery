@@ -77,9 +77,9 @@ cmd_slots() {
     while IFS= read -r entry; do
         [ -z "$entry" ] && continue
         local state="blessed"
-        if [[ "$entry" =~ \+0-[0-9]+\.efi$ ]]; then
+        if [[ "$entry" =~ \+0(-[0-9]+)?\.efi$ ]]; then
             state="failed (0 tries left)"
-        elif [[ "$entry" =~ \+[1-9][0-9]*-[0-9]+\.efi$ ]]; then
+        elif [[ "$entry" =~ \+[1-9][0-9]*(-[0-9]+)?\.efi$ ]]; then
             state="unblessed (testing)"
         fi
         printf '%-52s %s\n' "$entry" "$state"
@@ -111,9 +111,9 @@ cmd_rollback() {
         local failed=()
         while IFS= read -r entry; do
             [ -z "$entry" ] && continue
-            if [[ "$entry" =~ \+0-[0-9]+\.efi$ ]]; then
+            if [[ "$entry" =~ \+0(-[0-9]+)?\.efi$ ]]; then
                 failed+=("$entry")
-            elif [[ "$entry" =~ \+[1-9][0-9]*-[0-9]+\.efi$ ]]; then
+            elif [[ "$entry" =~ \+[1-9][0-9]*(-[0-9]+)?\.efi$ ]]; then
                 trial+=("$entry")
             else
                 blessed+=("$entry")

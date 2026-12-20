@@ -129,6 +129,24 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertIn("default beonux_0.0.1.efi", (loader_dir / "loader.conf").read_text(encoding="utf-8"))
 
+    def test_rollback_refuses_fresh_plus_tries_trial_without_done_suffix(self) -> None:
+        """A fresh +3.efi trial beside an exhausted +0-3.efi MUST be classified unblessed and refused."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            linux_dir.mkdir(parents=True)
+            (linux_dir / "beonux_0.0.2+3.efi").write_bytes(b"fresh-trial-no-dash")
+            (linux_dir / "beonux_0.0.3+0-3.efi").write_bytes(b"exhausted")
+
+            slots_res = run_cli("--efi", str(efi), "slots")
+            self.assertEqual(slots_res.returncode, 0, slots_res.stderr)
+            self.assertIn("beonux_0.0.2+3.efi", slots_res.stdout)
+            self.assertIn("unblessed (testing)", slots_res.stdout)
+
+            rb_res = run_cli("--efi", str(efi), "rollback")
+            self.assertNotEqual(rb_res.returncode, 0)
+            self.assertIn("No blessed UKI slot exists", rb_res.stderr)
+
     def test_install_entry_and_verify_sha256(self) -> None:
         """Function `test_install_entry_and_verify_sha256`."""
         with tempfile.TemporaryDirectory() as td:
