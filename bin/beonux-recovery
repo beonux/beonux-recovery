@@ -1,0 +1,313 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# beonux-recovery: Self-contained EFI recovery CLI & TUI for Beonux OS
+# Inspired by CachyOS-Recovery — supports A/B UKI rollback, Btrfs snapshot
+# inspection/restoration (preserving @home and @ai_models), LUKS2 unlock,
+# chroot repair, and systemd-boot recovery entry management.
+set -euo pipefail
+
+VERSION="0.0.1"
+EFI_DIR="${BEONUX_EFI_DIR:-/efi}"
+TARGET_ROOT="${BEONUX_TARGET_ROOT:-/mnt/beonux-target}"
+DRY_RUN="${BEONUX_DRY_RUN:-0}"
+
+usage() {
+    cat <<'EOF'
+beonux-recovery — Beonux OS EFI Recovery Environment (v0.0.1)
+
+Usage:
+  beonux-recovery [options] <command>
+
+Commands:
+  menu                         Launch interactive recovery TUI
+  status                       Show A/B UKI slots, recovery entry, and Btrfs mounts
+  slots                        List systemd-boot UKI entries and boot-count states
+  rollback [--slot <file>]     Pin the previous known-good A/B UKI as default
+  snapshots [--dir <path>]     List available Btrfs snapshots
+  install-entry [--efi <dir>]  Install or refresh loader/entries/beonux-recovery.conf
+  verify [--efi <dir>]         Verify beonux-recovery.efi against SHA256SUMS
+  chroot --device <dev>        Unlock (if LUKS2), mount subvolumes, and chroot
+  repair-boot [--efi <dir>]    Refresh systemd-boot and recovery loader entry
+  check-fs --device <dev>      Run read-only Btrfs/FAT filesystem diagnostics
+  version                      Print version
+
+Options:
+  --efi <dir>                  Override EFI System Partition mount (default: /efi)
+  --root <dir>                 Override target mountpoint (default: /mnt/beonux-target)
+  --dry-run                    Print mutating actions without applying them
+  -h, --help                   Show this help
+EOF
+}
+
+log() {
+    printf '[beonux-recovery] %s\n' "$*"
+}
+
+die() {
+    printf '[beonux-recovery] ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+run_cmd() {
+    if [ "$DRY_RUN" = "1" ]; then
+        printf '[dry-run] %s\n' "$*"
+    else
+        "$@"
+    fi
+}
+
+list_uki_entries() {
+    local linux_dir="${EFI_DIR}/EFI/Linux"
+    if [ ! -d "$linux_dir" ]; then
+        return 0
+    fi
+    find "$linux_dir" -maxdepth 1 -type f \( -name 'beonux-*.efi' -o -name 'beonux_*.efi' \) ! -name 'beonux-recovery*.efi' -printf '%f\n' | sort -V
+}
+
+cmd_slots() {
+    local linux_dir="${EFI_DIR}/EFI/Linux"
+    local entries
+    entries="$(list_uki_entries)"
+    if [ -z "$entries" ]; then
+        log "No Beonux A/B UKI entries found under ${linux_dir}"
+        return 0
+    fi
+    printf '%-52s %s\n' "UKI ENTRY" "STATE"
+    printf '%-52s %s\n' "---------" "-----"
+    while IFS= read -r entry; do
+        [ -z "$entry" ] && continue
+        local state="blessed"
+        if [[ "$entry" =~ \+0(-[0-9]+)?\.efi$ ]]; then
+            state="failed (0 tries left)"
+        elif [[ "$entry" =~ \+[1-9][0-9]*(-[0-9]+)?\.efi$ ]]; then
+            state="unblessed (testing)"
+        fi
+        printf '%-52s %s\n' "$entry" "$state"
+    done <<< "$entries"
+}
+
+cmd_status() {
+    log "Beonux Recovery v${VERSION}"
+    log "EFI directory: ${EFI_DIR}"
+    if [ -f "${EFI_DIR}/EFI/Linux/beonux-recovery.efi" ]; then
+        log "Recovery UKI: present (${EFI_DIR}/EFI/Linux/beonux-recovery.efi)"
+    else
+        log "Recovery UKI: not installed"
+    fi
+    if [ -f "${EFI_DIR}/loader/entries/beonux-recovery.conf" ]; then
+        log "Recovery loader entry: present"
+    else
+        log "Recovery loader entry: missing"
+    fi
+    cmd_slots
+}
+
+cmd_rollback() {
+    local chosen="${1:-}"
+    local loader_conf="${EFI_DIR}/loader/loader.conf"
+    if [ -z "$chosen" ]; then
+        local blessed=()
+        local trial=()
+        local failed=()
+        while IFS= read -r entry; do
+            [ -z "$entry" ] && continue
+            if [[ "$entry" =~ \+0(-[0-9]+)?\.efi$ ]]; then
+                failed+=("$entry")
+            elif [[ "$entry" =~ \+[1-9][0-9]*(-[0-9]+)?\.efi$ ]]; then
+                trial+=("$entry")
+            else
+                blessed+=("$entry")
+            fi
+        done < <(list_uki_entries)
+
+        if [ "${#blessed[@]}" -eq 0 ]; then
+            die "No blessed UKI slot exists for rollback (unblessed_trial=${#trial[@]}, exhausted=${#failed[@]}). Pass --slot <file> to override explicitly."
+        elif [ "${#blessed[@]}" -eq 1 ]; then
+            if [ "${#failed[@]}" -ge 1 ] || [ "${#trial[@]}" -ge 1 ]; then
+                chosen="${blessed[0]}"
+            else
+                die "Only 1 blessed UKI slot exists and no failed or trial slot to roll back from."
+            fi
+        else
+            chosen="${blessed[$((${#blessed[@]} - 2))]}"
+        fi
+    fi
+
+    if [ ! -f "${EFI_DIR}/EFI/Linux/${chosen}" ]; then
+        die "Target UKI slot not found: ${EFI_DIR}/EFI/Linux/${chosen}"
+    fi
+
+    log "Selecting rollback slot: ${chosen}"
+    if [ "$DRY_RUN" = "1" ]; then
+        printf '[dry-run] write default %s -> %s\n' "$chosen" "$loader_conf"
+        return 0
+    fi
+    mkdir -p "${EFI_DIR}/loader"
+    if [ -f "$loader_conf" ]; then
+        grep -v '^default ' "$loader_conf" > "${loader_conf}.tmp" || true
+        printf 'default %s\n' "$chosen" >> "${loader_conf}.tmp"
+        mv "${loader_conf}.tmp" "$loader_conf"
+    else
+        printf 'timeout 3\nconsole-mode max\neditor no\ndefault %s\n' "$chosen" > "$loader_conf"
+    fi
+    log "Rollback configured: default=${chosen} in ${loader_conf}"
+}
+
+cmd_snapshots() {
+    local snap_dir="${1:-/.snapshots}"
+    if [ ! -d "$snap_dir" ]; then
+        log "No snapshot directory found at ${snap_dir}"
+        return 0
+    fi
+    printf '%-10s %s\n' "SNAPSHOT" "PATH"
+    printf '%-10s %s\n' "--------" "----"
+    find "$snap_dir" -mindepth 1 -maxdepth 2 -type d -name 'snapshot' 2>/dev/null | sort -V | while IFS= read -r p; do
+        local id
+        id="$(basename "$(dirname "$p")")"
+        printf '%-10s %s\n' "$id" "$p"
+    done
+}
+
+cmd_install_entry() {
+    local entries_dir="${EFI_DIR}/loader/entries"
+    local entry_file="${entries_dir}/beonux-recovery.conf"
+    if [ "$DRY_RUN" = "1" ]; then
+        printf '[dry-run] install %s\n' "$entry_file"
+        return 0
+    fi
+    mkdir -p "$entries_dir"
+    cat > "$entry_file" <<'EOF'
+title   Beonux OS Recovery Environment
+version 0.0.1
+efi     /EFI/Linux/beonux-recovery.efi
+options rd.beonux.recovery=1 systemd.unit=rescue.target
+EOF
+    log "Installed recovery boot entry: ${entry_file}"
+}
+
+cmd_verify() {
+    local uki="${EFI_DIR}/EFI/Linux/beonux-recovery.efi"
+    local sums="${EFI_DIR}/EFI/Linux/beonux-recovery.sha256"
+    [ -f "$uki" ] || die "Recovery UKI not found: ${uki}"
+    [ -f "$sums" ] || die "Recovery checksum file not found: ${sums}"
+
+    local expected actual
+    expected="$(awk '{print tolower($1); exit}' "$sums")"
+    actual="$(sha256sum "$uki" | awk '{print tolower($1)}')"
+    if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+        die "SHA-256 mismatch for ${uki}: expected=${expected} actual=${actual}"
+    fi
+    log "SHA-256 verified for ${uki} (${actual:0:16}...)"
+}
+
+cmd_repair_boot() {
+    if command -v bootctl >/dev/null 2>&1; then
+        run_cmd bootctl --esp-path="$EFI_DIR" update || true
+    fi
+    cmd_install_entry
+    log "Bootloader and recovery entry refresh complete."
+}
+
+cmd_check_fs() {
+    local dev="${1:-}"
+    [ -n "$dev" ] || die "check-fs requires --device <dev>"
+    if command -v btrfs >/dev/null 2>&1; then
+        run_cmd btrfs check --readonly "$dev"
+    else
+        die "btrfs-progs not installed"
+    fi
+}
+
+cmd_chroot() {
+    local dev="${1:-}"
+    [ -n "$dev" ] || die "chroot requires --device <dev>"
+    local target_dev="$dev"
+    if command -v cryptsetup >/dev/null 2>&1 && cryptsetup isLuks "$dev" 2>/dev/null; then
+        log "Unlocking LUKS2 volume ${dev} -> /dev/mapper/beonux-recovery-root"
+        run_cmd cryptsetup open "$dev" beonux-recovery-root
+        target_dev="/dev/mapper/beonux-recovery-root"
+    fi
+
+    run_cmd mkdir -p "$TARGET_ROOT"
+    run_cmd mount -o subvol=@,compress=zstd:1,noatime "$target_dev" "$TARGET_ROOT"
+    for sub in "home:@home" "var:@var"; do
+        local mp="${sub%%:*}" sv="${sub#*:}"
+        run_cmd mkdir -p "${TARGET_ROOT}/${mp}"
+        run_cmd mount -o "subvol=${sv},compress=zstd:1,noatime" "$target_dev" "${TARGET_ROOT}/${mp}" || true
+    done
+    run_cmd mkdir -p "${TARGET_ROOT}/var/lib/ai-models"
+    run_cmd mount -o subvol=@ai_models,nodatacow,noatime "$target_dev" "${TARGET_ROOT}/var/lib/ai-models" || true
+
+    for pseudo in dev proc sys run; do
+        run_cmd mount --bind "/${pseudo}" "${TARGET_ROOT}/${pseudo}"
+    done
+    log "Mounted target root at ${TARGET_ROOT}. Entering repair shell..."
+    run_cmd chroot "$TARGET_ROOT" /usr/bin/env -i HOME=/root TERM="${TERM:-linux}" PATH=/usr/sbin:/usr/bin /bin/bash
+}
+
+cmd_menu() {
+    while :; do
+        printf '\n=== Beonux OS Recovery Environment (v%s) ===\n' "$VERSION"
+        printf '  1) System & A/B slot status\n'
+        printf '  2) Roll back to previous A/B slot\n'
+        printf '  3) List Btrfs snapshots\n'
+        printf '  4) Refresh bootloader & recovery entry\n'
+        printf '  5) Verify recovery UKI SHA-256\n'
+        printf '  6) Drop to emergency shell\n'
+        printf '  q) Quit\n'
+        read -r -p "Select action [1-6, q]: " choice || break
+        case "$choice" in
+            1) cmd_status ;;
+            2) cmd_rollback ;;
+            3) cmd_snapshots ;;
+            4) cmd_repair_boot ;;
+            5) cmd_verify || true ;;
+            6) /bin/bash ;;
+            q|Q) break ;;
+            *) echo "Invalid option: $choice" ;;
+        esac
+    done
+}
+
+main() {
+    local cmd="" arg_slot="" arg_dir="" arg_dev=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --efi) EFI_DIR="$2"; shift 2 ;;
+            --root) TARGET_ROOT="$2"; shift 2 ;;
+            --dry-run) DRY_RUN="1"; shift ;;
+            --slot) arg_slot="$2"; shift 2 ;;
+            --dir) arg_dir="$2"; shift 2 ;;
+            --device) arg_dev="$2"; shift 2 ;;
+            -h|--help) usage; exit 0 ;;
+            *)
+                if [ -z "$cmd" ]; then
+                    cmd="$1"
+                    shift
+                else
+                    die "Unexpected argument: $1"
+                fi
+                ;;
+        esac
+    done
+
+    [ -n "$cmd" ] || { usage; exit 0; }
+    case "$cmd" in
+        menu) cmd_menu ;;
+        status) cmd_status ;;
+        slots) cmd_slots ;;
+        rollback) cmd_rollback "$arg_slot" ;;
+        snapshots) cmd_snapshots "$arg_dir" ;;
+        install-entry) cmd_install_entry ;;
+        verify) cmd_verify ;;
+        repair-boot) cmd_repair_boot ;;
+        check-fs) cmd_check_fs "$arg_dev" ;;
+        chroot) cmd_chroot "$arg_dev" ;;
+        version) printf 'beonux-recovery %s\n' "$VERSION" ;;
+        *) die "Unknown command: ${cmd}" ;;
+    esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

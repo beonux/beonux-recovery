@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: MIT
+"""Unit tests for beonux-recovery CLI, A/B slot rollback, and UKI verification."""
+import hashlib
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CLI = ROOT / "bin" / "beonux-recovery"
+BUILD_SCRIPT = ROOT / "scripts" / "build-recovery-uki.sh"
+
+
+def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Function `run_cli`."""
+    merged = os.environ.copy()
+    if env:
+        merged.update(env)
+    return subprocess.run(
+        ["bash", str(CLI), *args],
+        capture_output=True,
+        text=True,
+        env=merged,
+        check=False,
+    )
+
+
+class TestBeonuxRecovery(unittest.TestCase):
+    """Class `TestBeonuxRecovery`."""
+    def test_version_and_help(self) -> None:
+        """Function `test_version_and_help`."""
+        res = run_cli("version")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("beonux-recovery 0.0.1", res.stdout)
+
+        help_res = run_cli("--help")
+        self.assertEqual(help_res.returncode, 0, help_res.stderr)
+        self.assertIn("rollback", help_res.stdout)
+        self.assertIn("snapshots", help_res.stdout)
+
+    def test_slots_and_status_classification(self) -> None:
+        """Function `test_slots_and_status_classification`."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            linux_dir.mkdir(parents=True)
+            (linux_dir / "beonux-0.0.1.efi").write_bytes(b"slot-a")
+            (linux_dir / "beonux-0.0.2+2-0.efi").write_bytes(b"slot-b-testing")
+            (linux_dir / "beonux-0.0.3+0-3.efi").write_bytes(b"slot-c-failed")
+            (linux_dir / "beonux-recovery.efi").write_bytes(b"recovery")
+
+            res = run_cli("--efi", str(efi), "status")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("Recovery UKI: present", res.stdout)
+            self.assertIn("beonux-0.0.1.efi", res.stdout)
+            self.assertIn("blessed", res.stdout)
+            self.assertIn("unblessed (testing)", res.stdout)
+            self.assertIn("failed (0 tries left)", res.stdout)
+            self.assertNotIn("beonux-recovery.efi  ", res.stdout)
+
+    def test_rollback_pins_previous_good_slot(self) -> None:
+        """Function `test_rollback_pins_previous_good_slot`."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            loader_dir = efi / "loader"
+            linux_dir.mkdir(parents=True)
+            loader_dir.mkdir(parents=True)
+            (linux_dir / "beonux-0.0.1.efi").write_bytes(b"v1")
+            (linux_dir / "beonux-0.0.2.efi").write_bytes(b"v2")
+            (linux_dir / "beonux-0.0.3+0-3.efi").write_bytes(b"v3-failed")
+            (loader_dir / "loader.conf").write_text("timeout 3\ndefault beonux-0.0.2.efi\n", encoding="utf-8")
+
+            dry = run_cli("--efi", str(efi), "--dry-run", "rollback")
+            self.assertEqual(dry.returncode, 0, dry.stderr)
+            self.assertIn("[dry-run] write default beonux-0.0.1.efi", dry.stdout)
+            self.assertIn("default beonux-0.0.2.efi", (loader_dir / "loader.conf").read_text(encoding="utf-8"))
+
+            real = run_cli("--efi", str(efi), "rollback")
+            self.assertEqual(real.returncode, 0, real.stderr)
+            conf = (loader_dir / "loader.conf").read_text(encoding="utf-8")
+            self.assertIn("default beonux-0.0.1.efi", conf)
+            self.assertNotIn("default beonux-0.0.2.efi", conf)
+
+    def test_rollback_recovers_single_blessed_slot_when_candidate_exhausted(self) -> None:
+        """With 1 blessed slot and 1 exhausted (+0-3) slot, rollback MUST select the blessed slot."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            loader_dir = efi / "loader"
+            linux_dir.mkdir(parents=True)
+            loader_dir.mkdir(parents=True)
+            (linux_dir / "beonux_0.0.1.efi").write_bytes(b"slot-a-blessed")
+            (linux_dir / "beonux_0.0.2+0-3.efi").write_bytes(b"slot-b-exhausted")
+            (loader_dir / "loader.conf").write_text("timeout 3\ndefault beonux_0.0.2+0-3.efi\n", encoding="utf-8")
+
+            res = run_cli("--efi", str(efi), "rollback")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            conf = (loader_dir / "loader.conf").read_text(encoding="utf-8")
+            self.assertIn("default beonux_0.0.1.efi", conf)
+            self.assertNotIn("default beonux_0.0.2+0-3.efi", conf)
+
+            # With zero healthy slots, rollback MUST fail cleanly
+            (linux_dir / "beonux_0.0.1.efi").unlink()
+            empty_res = run_cli("--efi", str(efi), "rollback")
+            self.assertNotEqual(empty_res.returncode, 0)
+            self.assertIn("No blessed UKI slot exists", empty_res.stderr)
+
+    def test_rollback_refuses_unblessed_trial_when_no_blessed_slot_exists(self) -> None:
+        """With 1 unblessed trial (+2-0) and 1 exhausted (+0-3) slot, rollback MUST refuse and report no blessed slot."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            loader_dir = efi / "loader"
+            linux_dir.mkdir(parents=True)
+            loader_dir.mkdir(parents=True)
+            (linux_dir / "beonux_0.0.2+2-0.efi").write_bytes(b"slot-trial-unblessed")
+            (linux_dir / "beonux_0.0.3+0-3.efi").write_bytes(b"slot-exhausted")
+            (loader_dir / "loader.conf").write_text("timeout 3\ndefault beonux_0.0.3+0-3.efi\n", encoding="utf-8")
+
+            res = run_cli("--efi", str(efi), "rollback")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("No blessed UKI slot exists", res.stderr)
+
+            # Adding a genuinely blessed slot allows rollback to select ONLY the blessed slot
+            (linux_dir / "beonux_0.0.1.efi").write_bytes(b"slot-blessed")
+            ok = run_cli("--efi", str(efi), "rollback")
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("default beonux_0.0.1.efi", (loader_dir / "loader.conf").read_text(encoding="utf-8"))
+
+    def test_rollback_refuses_fresh_plus_tries_trial_without_done_suffix(self) -> None:
+        """A fresh +3.efi trial beside an exhausted +0-3.efi MUST be classified unblessed and refused."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            linux_dir.mkdir(parents=True)
+            (linux_dir / "beonux_0.0.2+3.efi").write_bytes(b"fresh-trial-no-dash")
+            (linux_dir / "beonux_0.0.3+0-3.efi").write_bytes(b"exhausted")
+
+            slots_res = run_cli("--efi", str(efi), "slots")
+            self.assertEqual(slots_res.returncode, 0, slots_res.stderr)
+            self.assertIn("beonux_0.0.2+3.efi", slots_res.stdout)
+            self.assertIn("unblessed (testing)", slots_res.stdout)
+
+            rb_res = run_cli("--efi", str(efi), "rollback")
+            self.assertNotEqual(rb_res.returncode, 0)
+            self.assertIn("No blessed UKI slot exists", rb_res.stderr)
+
+    def test_install_entry_and_verify_sha256(self) -> None:
+        """Function `test_install_entry_and_verify_sha256`."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td) / "efi"
+            linux_dir = efi / "EFI" / "Linux"
+            linux_dir.mkdir(parents=True)
+
+            install_res = run_cli("--efi", str(efi), "install-entry")
+            self.assertEqual(install_res.returncode, 0, install_res.stderr)
+            entry = efi / "loader" / "entries" / "beonux-recovery.conf"
+            self.assertTrue(entry.is_file())
+            self.assertIn("rd.beonux.recovery=1", entry.read_text(encoding="utf-8"))
+
+            uki = linux_dir / "beonux-recovery.efi"
+            uki.write_bytes(b"fake-recovery-uki-payload")
+            digest = hashlib.sha256(b"fake-recovery-uki-payload").hexdigest()
+            sums = linux_dir / "beonux-recovery.sha256"
+            sums.write_text(f"{digest}  beonux-recovery.efi\n", encoding="utf-8")
+
+            ok = run_cli("--efi", str(efi), "verify")
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("SHA-256 verified", ok.stdout)
+
+            uki.write_bytes(b"tampered-uki")
+            bad = run_cli("--efi", str(efi), "verify")
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("SHA-256 mismatch", bad.stderr)
+
+    def test_snapshots_listing(self) -> None:
+        """Function `test_snapshots_listing`."""
+        with tempfile.TemporaryDirectory() as td:
+            snaps = Path(td) / ".snapshots"
+            (snaps / "1" / "snapshot").mkdir(parents=True)
+            (snaps / "2" / "snapshot").mkdir(parents=True)
+
+            res = run_cli("snapshots", "--dir", str(snaps))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("1", res.stdout)
+            self.assertIn("2", res.stdout)
+
+    def test_build_recovery_uki_dry_run_and_mkinitcpio_config(self) -> None:
+        """Function `test_build_recovery_uki_dry_run_and_mkinitcpio_config`."""
+        with tempfile.TemporaryDirectory() as td:
+            env = os.environ.copy()
+            env["BEONUX_DRY_RUN"] = "1"
+            env["BEONUX_EFI_DIR"] = td
+            res = subprocess.run(
+                ["bash", str(BUILD_SCRIPT)],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("[dry-run] mkinitcpio", res.stdout)
+            self.assertIn("beonux-recovery.sha256", res.stdout)
+
+        conf = (ROOT / "mkinitcpio" / "beonux-recovery.conf").read_text(encoding="utf-8")
+        for required in ("btrfs", "erofs", "dm_verity", "dm_crypt", "hid_apple", "apple_bce", "beonux-recovery"):
+            self.assertIn(required, conf)
+
+
+if __name__ == "__main__":
+    unittest.main()
