@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/beonux/beonux-recovery/actions"><img src="https://img.shields.io/github/actions/workflow/status/beonux/beonux-recovery/ci.yml?event=pull_request&amp;style=for-the-badge&amp;logo=github" alt="Build" height="28" /></a>
-  <a href="https://github.com/beonux/beonux-recovery/tree/feat/v0.0.1"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
+  <a href="https://github.com/beonux/beonux-recovery/tree/main"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
   <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-recovery"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-recovery?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License: MIT" height="28" /></a>
@@ -94,12 +94,24 @@ beonux-recovery --efi /efi --dry-run rollback
 
 ## The beonux-recovery ecosystem
 
-| Component | Purpose | Use case |
-| :--- | :--- | :--- |
-| [beonux-recovery](https://github.com/beonux/beonux-recovery/tree/feat/v0.0.1) | EFI recovery UKI & TUI | Roll back A/B slots, inspect Btrfs snapshots, and repair LUKS2 without USB media |
-| [beonux-upgrade](https://github.com/beonux/beonux-upgrade/tree/feat/v0.0.1) | Atomic A/B updater | Stage verified images to the inactive slot and refresh the recovery entry |
-| [beonux-src](https://github.com/beonux/beonux-src/tree/feat/v0.0.1) | OS image builder | Builds EROFS + dm-verity images and `beonux-health.service` |
-| [beonux-iso](https://github.com/beonux/beonux-iso/tree/feat/v0.0.1) | Live ISO builder | External USB recovery and bare-metal installation media |
+Start with the [Beonux website](https://beonux.github.io/) for a desktop tour, or read the [live USB guide](https://github.com/beonux/beonux-iso/blob/main/docs/LIVE-ISO.md) to try it on your hardware.
+
+| Area | Repository | What you’ll find |
+| --- | --- | --- |
+| Discover | [beonux.github.io](https://github.com/beonux/beonux.github.io) | Explore the website and see how the desktop works. |
+| Discover | [beonux-wiki](https://github.com/beonux/beonux-wiki) | Read the handbook, from the first boot to troubleshooting. |
+| Install | [beonux-iso](https://github.com/beonux/beonux-iso) | Build live USB media and try the desktop. |
+| Install | [beonux-core](https://github.com/beonux/beonux-core) | Inspect the CachyOS image, CPU profiles and verified system files. |
+| Install | [beonux-calamares](https://github.com/beonux/beonux-calamares) | Find the configuration and themes for the graphical installer. |
+| Desktop | [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | See the Beonux boot splash. |
+| Desktop | [beonux-shell](https://github.com/beonux/beonux-shell) | Explore the panel, launcher and controls for the niri desktop. |
+| Desktop | [beonux-icons](https://github.com/beonux/beonux-icons) | Browse the icons for the Dusk and Porcelain themes. |
+| Desktop | [beonux-settings](https://github.com/beonux/beonux-settings) | Find the default shortcuts, terminal settings and session configuration. |
+| System | [beonux-decisions](https://github.com/beonux/beonux-decisions) | Read the yes-or-no rules for updates and rollback, and their proofs. |
+| Maintenance | [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Check for an update, try it once and choose which system to keep. |
+| Maintenance | [beonux-recovery](https://github.com/beonux/beonux-recovery) | Inspect the EFI recovery tools for boot slots and Btrfs snapshots. |
+| Project | [beonux-press](https://github.com/beonux/beonux-press) | Find screenshots, artwork and notes for reviewers. |
+| Project | [.github](https://github.com/beonux/.github) | Visit the organization profile and find the community guidelines. |
 
 ---
 
@@ -187,7 +199,7 @@ beonux-recovery --dry-run chroot --device /dev/nvme0n1p3
 
 ## When not to use beonux-recovery
 
-Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, boot the external [beonux-iso](https://github.com/beonux/beonux-iso/tree/feat/v0.0.1) USB image instead.
+Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, boot the external [beonux-iso](https://github.com/beonux/beonux-iso/tree/main) USB image instead.
 
 ---
 
