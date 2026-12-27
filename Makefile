@@ -5,6 +5,7 @@ export PYTHONPYCACHEPREFIX := /tmp/beonux-recovery-pycache
 DESTDIR ?=
 
 check:
+	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
 	@bash -n bin/beonux-recovery
 	@bash -n scripts/build-recovery-uki.sh
