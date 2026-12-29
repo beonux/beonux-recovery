@@ -7,6 +7,7 @@ DESTDIR ?=
 check:
 	@python3 scripts/check-diagrams.py
 	@python3 scripts/check-readme.py
+	@python3 scripts/check-name.py
 	@bash -n bin/beonux-recovery
 	@bash -n scripts/build-recovery-uki.sh
 	@bash -n mkinitcpio/beonux-recovery.conf
