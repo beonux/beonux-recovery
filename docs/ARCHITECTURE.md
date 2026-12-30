@@ -3,7 +3,7 @@
 ## Overview
 
 `beonux/beonux-recovery` provides the Offline UEFI recovery UKI, rollback tooling, filesystem repair utilities, and zero-network rescue shell.
-Every build, test, formal proof, and supply-chain verification step executes
+Every build, test, and supply-chain verification step executes
 deterministically with zero unapproved third-party dependencies.
 
 ## System Boundaries
@@ -13,13 +13,13 @@ deterministically with zero unapproved third-party dependencies.
 flowchart TB
     SRC["<b>Sources</b><br/>Code and configuration"]:::ingress
     TEST["<b>Tests and fuzzing</b><br/>tests/ and fuzz/"]:::security
-    LEAN["<b>Proofs and contents list</b><br/>proofs/ and the SBOM"]:::security
+    LIST["<b>Contents list</b><br/>The SBOM"]:::security
     REPORT["<b>Report</b><br/>beonux.telemetry.v1 JSON"]:::storage
     CI["<b>CI</b><br/>Pinned actions and CodeQL"]:::control
     SRC --> TEST
-    SRC --> LEAN
+    SRC --> LIST
     TEST --> REPORT
-    LEAN --> REPORT
+    LIST --> REPORT
     REPORT --> CI
     classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
     classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
@@ -27,24 +27,19 @@ flowchart TB
     classDef storage fill:#EEF2F6,stroke:#334155,stroke-width:2px,color:#0F172A
 ```
 
-Figure 1. What checks a change - tests, fuzzing, Lean proofs and the list of
-contents each report their result, and CI runs them for every change.
+Figure 1. What checks a change - tests, fuzzing and the list of contents each report their result, and CI runs them for every change.
 
 **Legend:** blue is what goes in, green is a check, grey is what is kept, amber
 is what runs the checks. A solid line shows the order.
 
 **Terms & units:** CI: continuous integration, the checks GitHub runs. CodeQL:
 GitHub's code scanner. Fuzzing: running code on made-up input to find faults.
-JSON: a text format for data. Lean 4: a language in which a proof is checked by
-a program. SBOM: software bill of materials, the list of contents. SHA-256: a
+JSON: a text format for data. SBOM: software bill of materials, the list of contents. SHA-256: a
 fingerprint of 256 bits.
 
 ## Core Components
 
 - **Domain Boundary:** EFI recovery partition, Btrfs/EROFS mount boundary, and offline rescue CLI tools.
-- **Formal Specification (`proofs/BeonuxRecoveryProofs`):** Lean 4.37.1 proofs
-  verifying version monotonicity, 6-locale i18n totality, domain invariants,
-  and formal security properties (`Security.lean`) with zero `sorry`/`admit`/`axiom`.
 - **Fuzzing (`fuzz/`):** ClusterFuzzLite targets with deterministic seed corpora
   for continuous PR and batch fuzzing.
 - **Localization (`scripts/i18n_catalog.py` or `src/i18n.rs`):** Zero-dependency
@@ -62,5 +57,5 @@ fingerprint of 256 bits.
    mutating persistent state.
 3. **Zero Listening Ports:** No runtime component opens an unauthenticated
    network listener.
-4. **100% Verification Discipline:** Automated tests, formal proofs, fuzzing,
+4. **100% Verification Discipline:** Automated tests, fuzzing,
    linting, and benchmarks run as blocking CI gates.
