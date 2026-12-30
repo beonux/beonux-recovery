@@ -9,7 +9,7 @@ sudo /usr/libexec/beonux-recovery/build-recovery-uki.sh
 ls -lh /efi/EFI/Linux/beonux-recovery.efi /efi/EFI/Linux/beonux-recovery.sha256
 ```
 
-With `COMPRESSION="zstd"` and `COMPRESSION_OPTIONS=(-19)` in [mkinitcpio/beonux-recovery.conf](../mkinitcpio/beonux-recovery.conf), a single-kernel recovery UKI typically fits comfortably inside a 1–2 GiB EFI System Partition alongside A/B Beonux UKIs.
+With `COMPRESSION="zstd"` and `COMPRESSION_OPTIONS=(-19)` in [mkinitcpio/beonux-recovery.conf](../mkinitcpio/beonux-recovery.conf), nobody has measured the size yet. Beonux images do not contain this file.
 
 ## 2. Unit Test & Staged Install Time
 
@@ -25,4 +25,4 @@ Measures README validation, Bash syntax checks, Python `unittest` cases in [test
 time beonux-recovery --efi /efi --dry-run rollback
 ```
 
-Pinning the previous known-good slot rewrites only `loader.conf` and completes in milliseconds.
+Pinning the previous known-good slot rewrites only `loader.conf`.

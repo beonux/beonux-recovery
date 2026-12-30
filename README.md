@@ -155,10 +155,7 @@ See [the comparison](docs/COMPARISON.md) for trade-offs and design notes.
 
 ## Benchmarks
 
-| Scenario | Result | Environment |
-| :--- | ---: | :--- |
-| Recovery UKI footprint | ~70 MiB target (`zstd -19` initramfs + kernel) | Measure on target EFI partition after `build-recovery-uki.sh` |
-| Unit test suite (`make test`) | < 1 s | Local Python 3 `unittest` + staged `DESTDIR` install |
+Not measured yet: the size of the recovery system, and how long it takes to start.
 
 See [how to measure recovery timings and UKI size](docs/BENCHMARKS.md).
 
