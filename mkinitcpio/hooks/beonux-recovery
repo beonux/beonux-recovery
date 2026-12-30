@@ -1,0 +1,12 @@
+#!/usr/bin/ash
+# SPDX-License-Identifier: MIT
+# Early-userspace mkinitcpio hook for Beonux OS Recovery Environment
+
+run_hook() {
+    if [ "${rd_beonux_recovery:-0}" = "1" ] || grep -qw 'rd.beonux.recovery=1' /proc/cmdline; then
+        echo ":: Entering Beonux OS Recovery Environment (v0.0.1)"
+        if [ -x /usr/bin/beonux-recovery ]; then
+            /usr/bin/beonux-recovery menu
+        fi
+    fi
+}
