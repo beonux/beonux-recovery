@@ -255,6 +255,11 @@ cmd_chroot() {
     run_cmd chroot "$TARGET_ROOT" /usr/bin/env -i HOME=/root TERM="${TERM:-linux}" PATH=/usr/sbin:/usr/bin /bin/bash
 }
 
+# One choice of the menu, as a program of its own: a choice that fails says why, and the menu stays.
+choice() {
+    BEONUX_DRY_RUN="$DRY_RUN" "$BASH" "$0" --efi "$EFI_DIR" "$@" || true
+}
+
 cmd_menu() {
     while :; do
         printf '\n=== Beonux OS Recovery Environment (v%s) ===\n' "$VERSION"
@@ -265,16 +270,16 @@ cmd_menu() {
         printf '  5) Verify recovery UKI SHA-256\n'
         printf '  6) Drop to emergency shell\n'
         printf '  q) Quit\n'
-        read -r -p "Select action [1-6, q]: " choice || break
-        case "$choice" in
-            1) cmd_status ;;
-            2) cmd_rollback ;;
-            3) cmd_snapshots ;;
-            4) cmd_repair_boot ;;
-            5) cmd_verify || true ;;
-            6) /bin/bash ;;
+        read -r -p "Select action [1-6, q]: " action || break
+        case "$action" in
+            1) choice status ;;
+            2) choice rollback ;;
+            3) choice snapshots ;;
+            4) choice repair-boot ;;
+            5) choice verify ;;
+            6) /bin/bash || true ;;
             q|Q) break ;;
-            *) echo "Invalid option: $choice" ;;
+            *) echo "Invalid option: $action" ;;
         esac
     done
 }

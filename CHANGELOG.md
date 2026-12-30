@@ -10,3 +10,5 @@ All notable changes to this project will be documented in this file.
 - Add no entry to the start menu for a recovery system that is not on the disk.
 - Follow standards v0.0.27. Diagrams say what they show, in light and dark, and a check keeps them so.
 - Measure every Python script, also the ones that a test starts, and cover each of their lines with a test. The old check counted three scripts.
+- Measure the shell programs too: the lines that bash runs, against the lines on which a command begins. Python alone gave 100%, and the program itself was not in that number.
+- Keep the menu open when a choice cannot be done. "Verify" without a recovery system ended the whole menu before.

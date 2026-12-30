@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: MIT
+"""What a person can choose, and what the program says when a choice cannot be done."""
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from stand_ins import folder_of, run
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TestChoices(unittest.TestCase):
+    """A start partition in a folder, and stand-ins for the programs of the system."""
+
+    def setUp(self) -> None:
+        """An empty start partition."""
+        made = tempfile.TemporaryDirectory()
+        self.addCleanup(made.cleanup)
+        self.root = Path(made.name)
+        self.efi = self.root / "efi"
+        self.efi.mkdir()
+
+    def systems(self, *names: str) -> None:
+        """Put systems on the start partition."""
+        for name in names:
+            path = self.efi / "EFI/Linux" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name, encoding="utf-8")
+
+    def said(self, *words: str, code: int = 0, **more: str) -> str:
+        """Everything the program says. It must end with this code."""
+        done = run("--efi", str(self.efi), *words, **more)
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        return done.stdout + done.stderr
+
+    def test_a_choice_that_fails_leaves_the_menu_open(self) -> None:
+        """Nothing to go back to, nothing to verify, and a shell that ends with an error."""
+        said = self.said("menu", typed="2\n5\n6\nexit 3\n9\n1\n3\nq\n")
+        for words in ("No blessed UKI slot", "Recovery UKI not found", "Invalid option: 9", "Recovery UKI: not installed",
+                      "No snapshot directory", "No Beonux A/B UKI entries"):
+            self.assertIn(words, said)
+        self.assertEqual(said.count("=== Beonux OS Recovery Environment"), 7)
+
+    def test_the_menu_ends_when_nobody_can_type(self) -> None:
+        """A closed terminal is no error."""
+        self.assertEqual(self.said("menu").count("6) Drop to emergency shell"), 1)
+
+    def test_the_menu_keeps_a_trial_run_a_trial_run(self) -> None:
+        """What was asked for at the start counts for every choice."""
+        self.systems("beonux-0.0.1.efi", "beonux-0.0.2+0-3.efi", "beonux-recovery.efi")
+        programs = folder_of(self.root / "bin", bootctl='echo "$*" >> "$LOG"')
+        said = self.said("--dry-run", "menu", typed="2\n4\nq\n", PATH=programs, LOG=str(self.root / "log"))
+        self.assertIn("[dry-run] write default beonux-0.0.1.efi", said)
+        self.assertIn("[dry-run] bootctl --esp-path=", said)
+        self.assertIn("[dry-run] install ", said)
+        self.assertFalse((self.root / "log").exists() or (self.efi / "loader").exists())
+
+    def test_a_refused_way_back_changes_nothing(self) -> None:
+        """One system alone has nothing to go back to, and a name that is not there is refused."""
+        self.systems("beonux-0.0.1.efi")
+        self.assertIn("Only 1 blessed UKI slot", self.said("rollback", code=1))
+        self.assertIn("Target UKI slot not found", self.said("rollback", "--slot", "beonux-9.efi", code=1))
+        self.assertFalse((self.efi / "loader").exists())
+
+    def test_a_named_system_becomes_the_first_one(self) -> None:
+        """Also when the start program has no settings yet."""
+        self.systems("beonux-0.0.1.efi", "beonux-0.0.2+0-3.efi")
+        self.said("rollback", "--slot", "beonux-0.0.2+0-3.efi")
+        self.assertIn("\ndefault beonux-0.0.2+0-3.efi\n", (self.efi / "loader/loader.conf").read_text(encoding="utf-8"))
+
+    def test_the_start_program_is_refreshed_with_its_own_tool(self) -> None:
+        """The start menu gets its entry afterwards, and the status shows it."""
+        self.systems("beonux-recovery.efi")
+        programs = folder_of(self.root / "bin", bootctl='echo "$*" >> "$LOG"')
+        self.assertIn("Start program refreshed.", self.said("repair-boot", PATH=programs, LOG=str(self.root / "log")))
+        self.assertEqual((self.root / "log").read_text(encoding="utf-8"), f"--esp-path={self.efi} update\n")
+        self.assertIn("Recovery loader entry: present", self.said("status"))
+
+    def test_a_disk_is_checked_without_a_change(self) -> None:
+        """Only the reading check of Btrfs runs, and without Btrfs the program says so."""
+        self.assertIn("check-fs requires --device", self.said("check-fs", code=1))
+        with_tool = folder_of(self.root / "with", btrfs='echo "btrfs $*"')
+        self.assertIn("btrfs check --readonly /dev/disk3", self.said("check-fs", "--device", "/dev/disk3", PATH=with_tool))
+        without = folder_of(self.root / "without", alone=True)
+        self.assertIn("btrfs-progs not installed", self.said("check-fs", "--device", "/dev/disk3", code=1, PATH=without))
+
+    def test_words_that_it_does_not_know_are_refused(self) -> None:
+        """A second command and an unknown one."""
+        self.assertIn("Unexpected argument: slots", self.said("status", "slots", code=1))
+        self.assertIn("Unknown command: erase", self.said("erase", code=1))
+
+    def test_a_recovery_system_is_built_checked_and_entered(self) -> None:
+        """With a stand-in for mkinitcpio, and for the name of the person."""
+        script = ROOT / "scripts/build-recovery-uki.sh"
+        programs = folder_of(self.root / "bin", id='echo "$PERSON"', mkinitcpio='while [ "$1" != --uki ]; do shift; done; echo new > "$2"',
+                             **{"beonux-recovery": f'exec bash "{ROOT}/bin/beonux-recovery" "$@"'})
+        nobody = run(script=script, PATH=programs, BEONUX_EFI_DIR=str(self.efi), PERSON="1000")
+        self.assertEqual((nobody.returncode, list(self.efi.iterdir())), (1, []), nobody.stderr)
+        built = run(script=script, PATH=programs, BEONUX_EFI_DIR=str(self.efi), PERSON="0")
+        self.assertIn("[build-recovery-uki] Built and verified", built.stdout, built.stderr)
+        self.assertEqual(sorted(path.name for path in self.efi.rglob("*") if path.is_file()),
+                         ["beonux-recovery.conf", "beonux-recovery.efi", "beonux-recovery.sha256"])
+
+    def test_the_recovery_system_holds_what_the_program_calls(self) -> None:
+        """The hook of mkinitcpio, read with stand-ins for its two functions."""
+        hook = ROOT / "mkinitcpio/install/beonux-recovery"
+        words = f'add_binary() {{ echo "$1"; }}; add_runscript() {{ echo hook; }}; source "{hook}"; build; help'
+        said = subprocess.run(["bash", "-c", words], capture_output=True, text=True, check=True).stdout.splitlines()
+        self.assertEqual(said[:7], ["/usr/bin/beonux-recovery", "btrfs", "cryptsetup", "lsblk", "blkid", "sha256sum", "hook"])
+        self.assertIn("recovery Unified Kernel Image", said[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()
