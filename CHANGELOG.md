@@ -13,3 +13,4 @@ All notable changes to this project will be documented in this file.
 - Measure the shell programs too: the lines that bash runs, against the lines on which a command begins. Python alone gave 100%, and the program itself was not in that number.
 - Keep the menu open when a choice cannot be done. "Verify" without a recovery system ended the whole menu before.
 - Take a size and a time out of the README that nobody had measured.
+- Prove the rule for the way back with Lean: it never chooses a system that has not passed its trial. A test holds the script to the same rule.

@@ -1,0 +1,6 @@
+name = "recovery_proofs"
+version = "0.0.1"
+defaultTargets = ["RecoveryProofs"]
+
+[[lean_lib]]
+name = "RecoveryProofs"

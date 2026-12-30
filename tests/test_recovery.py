@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Unit tests for beonux-recovery CLI, A/B slot rollback, and UKI verification."""
 import hashlib
+import itertools
 import os
 import subprocess
 import tempfile
@@ -82,6 +83,21 @@ class TestBeonuxRecovery(unittest.TestCase):
             conf = (loader_dir / "loader.conf").read_text(encoding="utf-8")
             self.assertIn("default beonux-0.0.1.efi", conf)
             self.assertNotIn("default beonux-0.0.2.efi", conf)
+
+    def test_rollback_follows_the_rule_that_is_proved(self) -> None:
+        """Every list of up to three systems gives what the model in proofs/ gives."""
+        for states in (s for n in range(4) for s in itertools.product(("", "+3", "+2-1", "+0-3"), repeat=n)):
+            names = [f"beonux_0.0.{at}{state}.efi" for at, state in enumerate(states, start=9)]
+            blessed = [name for name, state in zip(names, states, strict=True) if not state]
+            wanted = blessed[-2] if len(blessed) > 1 else blessed[0] if blessed and len(names) > 1 else None
+            with self.subTest(names=names), tempfile.TemporaryDirectory() as tmp:
+                linux_dir = Path(tmp, "EFI", "Linux")
+                linux_dir.mkdir(parents=True)
+                for name in names:
+                    (linux_dir / name).write_bytes(b"slot")
+                told = run_cli("--efi", tmp, "--dry-run", "rollback")
+                self.assertEqual(told.returncode, int(wanted is None), told.stderr)
+                self.assertEqual(f"Selecting rollback slot: {wanted}\n" in told.stdout, wanted is not None)
 
     def test_rollback_recovers_single_blessed_slot_when_candidate_exhausted(self) -> None:
         """With 1 blessed slot and 1 exhausted (+0-3) slot, rollback MUST select the blessed slot."""

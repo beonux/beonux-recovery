@@ -36,7 +36,7 @@ class TestChoices(unittest.TestCase):
 
     def test_a_choice_that_fails_leaves_the_menu_open(self) -> None:
         """Nothing to go back to, nothing to verify, and a shell that ends with an error."""
-        said = self.said("menu", typed="2\n5\n6\nexit 3\n9\n1\n3\nq\n")
+        said = self.said("menu", typed="2\n5\n6\nexit 3\n9\n1\n3\nq\n", BEONUX_SNAPSHOTS=str(self.root / "none"))
         for words in ("No blessed UKI slot", "Recovery UKI not found", "Invalid option: 9", "Recovery UKI: not installed",
                       "No snapshot directory", "No Beonux A/B UKI entries"):
             self.assertIn(words, said)

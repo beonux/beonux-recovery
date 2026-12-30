@@ -59,3 +59,9 @@ telemetry:
 .PHONY: sbom
 sbom:
 	@python3 scripts/sbom.py --verify
+
+# What is proved about the way back, checked by Lean. No gap and no assumption of our own.
+.PHONY: lean
+lean:
+	@! grep -rnwE "sorry|admit|axiom|native_decide" proofs --include="*.lean" --exclude-dir=.lake
+	@PATH="$$HOME/.elan/bin:$$PATH" bash -c "cd proofs && lake build"

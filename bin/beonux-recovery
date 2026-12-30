@@ -154,7 +154,7 @@ cmd_rollback() {
 }
 
 cmd_snapshots() {
-    local snap_dir="${1:-/.snapshots}"
+    local snap_dir="${1:-${BEONUX_SNAPSHOTS:-/.snapshots}}"
     if [ ! -d "$snap_dir" ]; then
         log "No snapshot directory found at ${snap_dir}"
         return 0
