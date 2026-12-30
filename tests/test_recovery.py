@@ -28,8 +28,8 @@ def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.Complet
 
 class TestBeonuxRecovery(unittest.TestCase):
     """Class `TestBeonuxRecovery`."""
-    def test_version_and_help(self) -> None:
-        """Function `test_version_and_help`."""
+    def test_it_tells_its_version_and_its_commands(self) -> None:
+        """Function `test_it_tells_its_version_and_its_commands`."""
         res = run_cli("version")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("beonux-recovery 0.0.1", res.stdout)
@@ -39,8 +39,8 @@ class TestBeonuxRecovery(unittest.TestCase):
         self.assertIn("rollback", help_res.stdout)
         self.assertIn("snapshots", help_res.stdout)
 
-    def test_slots_and_status_classification(self) -> None:
-        """Function `test_slots_and_status_classification`."""
+    def test_each_system_is_shown_with_its_state(self) -> None:
+        """Function `test_each_system_is_shown_with_its_state`."""
         with tempfile.TemporaryDirectory() as td:
             efi = Path(td) / "efi"
             linux_dir = efi / "EFI" / "Linux"
@@ -147,8 +147,8 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertNotEqual(rb_res.returncode, 0)
             self.assertIn("No blessed UKI slot exists", rb_res.stderr)
 
-    def test_install_entry_and_verify_sha256(self) -> None:
-        """Function `test_install_entry_and_verify_sha256`."""
+    def test_a_changed_recovery_image_is_refused(self) -> None:
+        """Function `test_a_changed_recovery_image_is_refused`."""
         with tempfile.TemporaryDirectory() as td:
             efi = Path(td) / "efi"
             linux_dir = efi / "EFI" / "Linux"
@@ -175,8 +175,8 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn("SHA-256 mismatch", bad.stderr)
 
-    def test_snapshots_listing(self) -> None:
-        """Function `test_snapshots_listing`."""
+    def test_every_snapshot_is_listed(self) -> None:
+        """Function `test_every_snapshot_is_listed`."""
         with tempfile.TemporaryDirectory() as td:
             snaps = Path(td) / ".snapshots"
             (snaps / "1" / "snapshot").mkdir(parents=True)
@@ -187,8 +187,8 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertIn("1", res.stdout)
             self.assertIn("2", res.stdout)
 
-    def test_build_recovery_uki_dry_run_and_mkinitcpio_config(self) -> None:
-        """Function `test_build_recovery_uki_dry_run_and_mkinitcpio_config`."""
+    def test_a_dry_run_builds_nothing_and_shows_the_command(self) -> None:
+        """Function `test_a_dry_run_builds_nothing_and_shows_the_command`."""
         with tempfile.TemporaryDirectory() as td:
             env = os.environ.copy()
             env["BEONUX_DRY_RUN"] = "1"
