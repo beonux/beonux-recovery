@@ -146,7 +146,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | :--- | :---: | :---: | :---: |
 | `beonux-recovery` | On-disk EFI System Partition | A/B EROFS UKI slots + Btrfs user subvolumes | Yes |
 | `cachyos-recovery` | On-disk EFI System Partition | Mutable Btrfs root + Snapper snapshots | Yes |
-| `beonux-iso` | External USB flash drive | Bare-metal reinstall or wiped EFI partition | User-controlled |
+| Beonux on a USB key | External USB flash drive | Bare-metal reinstall or wiped EFI partition | User-controlled |
 
 See [the comparison](docs/COMPARISON.md) for trade-offs and design notes.
 
@@ -212,7 +212,7 @@ beonux-recovery --dry-run chroot --device /dev/nvme0n1p3
 
 ## When not to use beonux-recovery
 
-Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, boot the external [beonux-iso](https://github.com/beonux/beonux-iso/tree/main) USB image instead.
+Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, start Beonux from a USB key instead, as the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) shows.
 
 ---
 
