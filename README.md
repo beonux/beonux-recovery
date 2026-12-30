@@ -136,16 +136,16 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | A/B UKI rollback | Detects `blessed`, `unblessed (testing)`, and `failed (+0-N)` slots and pins the previous known-good UKI | Verified in unit tests |
 | Recovery UKI build | Packages `btrfs`, `cryptsetup`, `erofs`, `dm_verity`, `hid_apple`, and `apple_bce` with zstd level 19 | Verified via dry-run & syntax checks |
 | Integrity check | Writes and verifies `beonux-recovery.sha256` alongside `/efi/EFI/Linux/beonux-recovery.efi` | Verified in unit tests |
-| Btrfs & LUKS2 chroot | Unlocks LUKS2 and mounts `@`, `@home`, `@var`, and `@ai_models` (`nodatacow`) cleanly | Scripted & dry-run testable |
+| Repair shell | Unlocks the disk, opens the installed Beonux and lends it the system of the running one | Tested with stand-ins for the disk programs, not yet on a real disk |
 | Pacman automation | Refreshes the recovery UKI automatically via `90-beonux-recovery.hook` on kernel updates | Packaged in `PKGBUILD` |
 
 ---
 
 ## Ecosystem comparison
 
-| Tool | Boot medium | Primary recovery target | Preserves `@home` & `@ai_models` |
+| Tool | Boot medium | Primary recovery target | Leaves your files alone |
 | :--- | :---: | :---: | :---: |
-| `beonux-recovery` | On-disk EFI System Partition | A/B EROFS UKI slots + Btrfs user subvolumes | Yes |
+| `beonux-recovery` | On-disk EFI System Partition | A/B EROFS UKI slots + the Btrfs volume with your files | Yes |
 | `cachyos-recovery` | On-disk EFI System Partition | Mutable Btrfs root + Snapper snapshots | Yes |
 | Beonux on a USB key | External USB flash drive | Bare-metal reinstall or wiped EFI partition | User-controlled |
 
@@ -170,9 +170,11 @@ See [how to measure recovery timings and UKI size](docs/BENCHMARKS.md).
 
 `build-recovery-uki.sh` generates a self-contained Unified Kernel Image at `/efi/EFI/Linux/beonux-recovery.efi` and registers `/efi/loader/entries/beonux-recovery.conf`. Even when both `/usr` slots or userland configuration break, you can choose **Beonux OS Recovery Environment** in the `systemd-boot` menu.
 
-### Safe A/B rollback and Btrfs inspection
+The image of Beonux 0.0.1 does not contain this file yet. Start from the USB key instead, and run `beonux-recovery` there.
 
-`beonux-recovery slots` reads `systemd-boot` boot-counting suffixes (`+3-0`, `+0-3`) so you can see immediately which UKI is blessed, testing, or failed. `beonux-recovery rollback` pins the previous known-good UKI in `loader.conf` without touching `@home`, `@var`, or `@ai_models` (`/var/lib/ai-models`).
+### Safe A/B rollback
+
+`beonux-recovery slots` reads `systemd-boot` boot-counting suffixes (`+3-0`, `+0-3`) so you can see immediately which UKI is blessed, testing, or failed. `beonux-recovery rollback` pins the previous known-good UKI in `loader.conf` without touching your files.
 
 ### Hardware-ready initramfs including Apple T2
 

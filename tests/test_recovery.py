@@ -153,6 +153,8 @@ class TestBeonuxRecovery(unittest.TestCase):
             efi = Path(td) / "efi"
             linux_dir = efi / "EFI" / "Linux"
             linux_dir.mkdir(parents=True)
+            uki = linux_dir / "beonux-recovery.efi"
+            uki.write_bytes(b"fake-recovery-uki-payload")
 
             install_res = run_cli("--efi", str(efi), "install-entry")
             self.assertEqual(install_res.returncode, 0, install_res.stderr)
@@ -160,8 +162,6 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertTrue(entry.is_file())
             self.assertIn("rd.beonux.recovery=1", entry.read_text(encoding="utf-8"))
 
-            uki = linux_dir / "beonux-recovery.efi"
-            uki.write_bytes(b"fake-recovery-uki-payload")
             digest = hashlib.sha256(b"fake-recovery-uki-payload").hexdigest()
             sums = linux_dir / "beonux-recovery.sha256"
             sums.write_text(f"{digest}  beonux-recovery.efi\n", encoding="utf-8")
