@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+# A test never touches the firmware of the computer it runs on.
+NO_FIRMWARE = {"BEONUX_EFIVARS": "/nowhere"}
 CLI = Path(__file__).resolve().parents[1] / "bin" / "beonux-recovery"
 
 
@@ -23,4 +25,4 @@ def folder_of(folder: Path, alone: bool = False, **programs: str) -> str:
 def run(*words: str, typed: str = "", script: Path = CLI, **more: str) -> subprocess.CompletedProcess[str]:
     """Run the program, with what a person types and what the system tells it."""
     return subprocess.run(["bash", str(script), *words], input=typed, capture_output=True, text=True,
-                          env=os.environ | more, check=False)
+                          env=os.environ | NO_FIRMWARE | more, check=False)

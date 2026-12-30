@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- `rollback` tells the firmware too. After an update that was tried, its choice counted more than the file that was written, and
+  the version that failed started again.
 - Remove the copied Lean proofs. They described no code of this repository; the rules for updates are proven in beonux-decisions.
 - Initial `v0.0.1` release.
 - Open the repair shell on a real Beonux. It asked for four volumes that Beonux does not have, and never opened the system folder. It now closes the disk again too, and refuses a disk without Beonux.

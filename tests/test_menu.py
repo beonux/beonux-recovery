@@ -69,6 +69,22 @@ class TestChoices(unittest.TestCase):
         self.said("rollback", "--slot", "beonux-0.0.2+0-3.efi")
         self.assertIn("\ndefault beonux-0.0.2+0-3.efi\n", (self.efi / "loader/loader.conf").read_text(encoding="utf-8"))
 
+    def test_the_firmware_is_told_which_system_is_the_first_one(self) -> None:
+        """An update that was tried leaves a choice in the firmware, and that one counts more than the file."""
+        self.systems("beonux-0.0.1.efi", "beonux-0.0.2.efi")
+        kept = self.root / "efivars/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+        kept.parent.mkdir()
+        kept.write_text("beonux-0.0.2.efi", encoding="utf-8")
+        log = self.root / "log"
+        system = {"BEONUX_EFIVARS": str(kept.parent), "LOG": str(log)}
+        works = folder_of(self.root / "works", bootctl='echo "$*" >> "$LOG"')
+        self.assertIn("Rollback configured", self.said("rollback", PATH=works, **system))
+        self.assertEqual(log.read_text(encoding="utf-8"), f"--esp-path={self.efi} set-default beonux-0.0.1.efi\n")
+        fails = folder_of(self.root / "fails", bootctl="exit 1")
+        said = self.said("rollback", code=1, PATH=fails, **system)
+        self.assertIn("still starts the version it started before", said)
+        self.assertNotIn("Rollback configured", said)
+
     def test_the_start_program_is_refreshed_with_its_own_tool(self) -> None:
         """The start menu gets its entry afterwards, and the status shows it."""
         self.systems("beonux-recovery.efi")

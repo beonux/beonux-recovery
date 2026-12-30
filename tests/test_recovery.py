@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from stand_ins import NO_FIRMWARE
+
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "bin" / "beonux-recovery"
 BUILD_SCRIPT = ROOT / "scripts" / "build-recovery-uki.sh"
@@ -15,7 +17,7 @@ BUILD_SCRIPT = ROOT / "scripts" / "build-recovery-uki.sh"
 
 def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Function `run_cli`."""
-    merged = os.environ.copy()
+    merged = os.environ | NO_FIRMWARE
     if env:
         merged.update(env)
     return subprocess.run(
