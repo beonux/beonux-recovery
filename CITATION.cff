@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+cff-version: 1.2.0
+title: beonux-recovery
+message: >-
+  If you refer to beonux-recovery in research or writing, please cite it
+  with these details.
+type: software
+authors:
+  - given-names: Sebastien
+    family-names: Rousseau
+    email: sebastienrousseau@users.noreply.github.com
+repository-code: https://github.com/beonux/beonux-recovery
+url: https://github.com/beonux/beonux-recovery
+abstract: >-
+  Starts a small recovery system for Beonux from the disk of the computer,
+  without a USB stick.
+keywords:
+  - recovery
+  - linux
+  - uefi
+  - beonux
+license:
+  - MIT
+  - Apache-2.0
+version: 0.0.1

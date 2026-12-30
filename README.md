@@ -15,6 +15,7 @@
   <a href="https://github.com/beonux/beonux-recovery/tree/main"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
   <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-recovery"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-recovery?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
+  <a href="https://www.bestpractices.dev/projects/19072"><img src="https://img.shields.io/cii/percentage/19072?style=for-the-badge&amp;label=OpenSSF%20Best%20Practices&amp;logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License: MIT" height="28" /></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Bash-93450a.svg?style=for-the-badge&amp;logo=linux" alt="Bash" height="28" /></a>
 </p>
@@ -102,8 +103,9 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | [beonux-wiki](https://github.com/beonux/beonux-wiki) | The handbook, from the first start to troubleshooting. | Discover |
 | [beonux-typography](https://github.com/beonux/beonux-typography) | How Beonux uses type, as a website in English and French. | Discover |
 | [beonux-core](https://github.com/beonux/beonux-core) | The system image, its installer and its image tests. | Install |
-| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. beonux-core replaces it. | Install |
-| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. beonux-core replaces it. | Install |
+| [beonux-mac](https://github.com/beonux/beonux-mac) | A Mac app that puts Beonux beside macOS. In preparation. | Install |
+| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. Archived: beonux-core does this now. | Install |
+| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. Archived: beonux-core does this now. | Install |
 | [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
 | [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
 | [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
@@ -145,7 +147,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | :--- | :---: | :---: | :---: |
 | `beonux-recovery` | On-disk EFI System Partition | A/B EROFS UKI slots + Btrfs user subvolumes | Yes |
 | `cachyos-recovery` | On-disk EFI System Partition | Mutable Btrfs root + Snapper snapshots | Yes |
-| `beonux-iso` | External USB flash drive | Bare-metal reinstall or wiped EFI partition | User-controlled |
+| Beonux on a USB key | External USB flash drive | Bare-metal reinstall or wiped EFI partition | User-controlled |
 
 See [the comparison](docs/COMPARISON.md) for trade-offs and design notes.
 
@@ -211,7 +213,7 @@ beonux-recovery --dry-run chroot --device /dev/nvme0n1p3
 
 ## When not to use beonux-recovery
 
-Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, boot the external [beonux-iso](https://github.com/beonux/beonux-iso/tree/main) USB image instead.
+Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, start Beonux from a USB key instead, as the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) shows.
 
 ---
 
