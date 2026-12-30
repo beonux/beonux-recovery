@@ -15,8 +15,8 @@ run_bench() {
 }
 
 run_bench "check-readme.py" bash -c 'python3 scripts/check-readme.py >/dev/null'
-run_bench "recovery unit suite" bash -c 'python3 -m unittest tests/test_recovery.py >/dev/null 2>&1'
+run_bench "recovery unit suite" bash -c 'python3 -m unittest discover -s tests -p test_recovery.py >/dev/null 2>&1'
 run_bench "verify-install FHS staging" bash -c 'make verify-install >/dev/null'
 run_bench "i18n 6-locale + manifest bench" python3 -c "import sys; sys.path.insert(0, 'scripts'); import i18n_catalog as ic; m='a'*64 + '  beonux_0.0.1.zst\n'; [ic.translate(l, k, '0.0.1') for _ in range(500) for l in ic.LOCALES for k in ic.CATALOG['en-GB']]; [ic.validate_sha256_manifest(m) for _ in range(1000)]"
-run_bench "fuzz corpus replay" bash -c 'python3 -m unittest tests/test_quality_assurance.py >/dev/null 2>&1'
+run_bench "fuzz corpus replay" bash -c 'python3 -m unittest discover -s tests -p test_quality_assurance.py >/dev/null 2>&1'
 echo "=== Benchmarks Complete ==="
