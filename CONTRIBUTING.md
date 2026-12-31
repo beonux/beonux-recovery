@@ -7,4 +7,4 @@
 
 ## Typography
 
-Recovery prompts inherit the terminal font. Use Beonux Sans in illustrated recovery documentation. [Beonux typography standard](https://github.com/beonux/beonux-fonts/blob/feat/v0.0.1/docs/TYPOGRAPHY.md).
+Recovery prompts inherit the terminal font. Use Beonux Sans in illustrated recovery documentation. [Beonux typography standard](https://github.com/beonux/beonux-fonts/blob/main/docs/TYPOGRAPHY.md).
