@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - bash, fish and zsh offer the commands and options on Tab.
 - The files of a release are no longer kept in Git. They were old with the next commit.
 - [VERIFYING.md](docs/VERIFYING.md) shows how to check a signature, with the keys in `KEYS.asc`. A job builds the development container from nothing and runs every test in it.

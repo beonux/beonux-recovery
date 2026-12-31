@@ -84,6 +84,7 @@ verify-prefix:
 		python3 -I scripts/check_install.py "$$stage" "$(PREFIX)" && \
 		python3 -I scripts/check_manual.py man/beonux-recovery.8 "$$stage$(PREFIX)/bin/beonux-recovery" && \
 		python3 -I scripts/check_completions.py "$$stage$(PREFIX)/bin/beonux-recovery" && \
+		python3 -I scripts/check_snippets.py "beonux-recovery=$$stage$(PREFIX)/bin/beonux-recovery --help" && \
 		$(MAKE) --no-print-directory uninstall DESTDIR="$$stage" && \
 		{ test -z "$$(find "$$stage" -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }; }
 
