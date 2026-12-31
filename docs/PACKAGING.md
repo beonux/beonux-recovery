@@ -18,6 +18,7 @@ Whoever ports Beonux itself to another base finds what has to change in [ARCHITE
 | :--- | :--- |
 | `beonux-recovery-VERSION.tar.gz` | The source, as Git has it at the tag. There is nothing to compile |
 | `beonux-recovery-VERSION.spdx.json` | Every file with its checksum |
+| `beonux-recovery-VERSION.cdx.json` | The same list as CycloneDX 1.6, for programs that read that |
 | `PKGBUILD` | The recipe, with the checksum of this release |
 | `SHA256SUMS` | The checksums of all of them |
 

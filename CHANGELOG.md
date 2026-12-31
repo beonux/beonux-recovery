@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - bash, fish and zsh offer the commands and options on Tab.

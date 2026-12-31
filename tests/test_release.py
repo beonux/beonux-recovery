@@ -31,7 +31,7 @@ class TestRelease(unittest.TestCase):
         said = self.make("sums")
         self.assertEqual(said.returncode, 0, said.stderr)
         sums = dict(reversed(line.split()) for line in (self.dist / "SHA256SUMS").read_text().splitlines())
-        self.assertEqual(sorted(sums), ["PKGBUILD", f"{NAME}-0.0.1.spdx.json", f"{NAME}-0.0.1.tar.gz"])
+        self.assertEqual(sorted(sums), ["PKGBUILD", f"{NAME}-0.0.1.cdx.json", f"{NAME}-0.0.1.spdx.json", f"{NAME}-0.0.1.tar.gz"])
         self.assertIn(f"sha256sums=('{sums[f'{NAME}-0.0.1.tar.gz']}')", (self.dist / "PKGBUILD").read_text())
 
     def test_the_notes_are_those_of_this_version(self) -> None:

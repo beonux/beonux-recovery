@@ -23,6 +23,7 @@ case $part in
 source)
     git archive --format=tar --prefix="$name-$version/" HEAD | gzip -n -9 > "$dist/$name-$version.tar.gz"
     python3 -I scripts/sbom.py > "$dist/$name-$version.spdx.json"
+    python3 -I scripts/cyclonedx.py "$name" "$version" < "$dist/$name-$version.spdx.json" > "$dist/$name-$version.cdx.json"
     ;;
 sums)
     sum=$(sha256sum "$dist/$name-$version.tar.gz" | cut -d' ' -f1)
