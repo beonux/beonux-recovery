@@ -29,6 +29,14 @@ def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.Complet
     )
 
 
+def wanted_by_the_rule(names: list[str]) -> str | None:
+    """The system that the model in proofs/ goes back to. One whose trial still runs has a plus sign in its name."""
+    blessed = [name for name in names if "+" not in name]
+    if len(blessed) > 1:
+        return blessed[-2]
+    return blessed[0] if blessed and len(names) > 1 else None
+
+
 class TestBeonuxRecovery(unittest.TestCase):
     """Class `TestBeonuxRecovery`."""
     def test_it_tells_its_version_and_its_commands(self) -> None:
@@ -112,8 +120,7 @@ class TestBeonuxRecovery(unittest.TestCase):
         """Every list of up to three systems gives what the model in proofs/ gives."""
         for states in (s for n in range(4) for s in itertools.product(("", "+3", "+2-1", "+0-3"), repeat=n)):
             names = [f"beonux_0.0.{at}{state}.efi" for at, state in enumerate(states, start=9)]
-            blessed = [name for name, state in zip(names, states, strict=True) if not state]
-            wanted = blessed[-2] if len(blessed) > 1 else blessed[0] if blessed and len(names) > 1 else None
+            wanted = wanted_by_the_rule(names)
             with self.subTest(names=names), tempfile.TemporaryDirectory() as tmp:
                 linux_dir = Path(tmp, "EFI", "Linux")
                 linux_dir.mkdir(parents=True)
