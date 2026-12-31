@@ -228,11 +228,12 @@ class TestBeonuxRecovery(unittest.TestCase):
             self.assertIn("2", res.stdout)
 
     def test_a_dry_run_builds_nothing_and_shows_the_command(self) -> None:
-        """Function `test_a_dry_run_builds_nothing_and_shows_the_command`."""
+        """Both commands, and the parts that the system has to have."""
         with tempfile.TemporaryDirectory() as td:
             env = os.environ.copy()
             env["BEONUX_DRY_RUN"] = "1"
             env["BEONUX_EFI_DIR"] = td
+            env["BEONUX_KERNEL_IMG"] = "/a/kernel"
             res = subprocess.run(
                 ["bash", str(BUILD_SCRIPT)],
                 capture_output=True,

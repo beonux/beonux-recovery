@@ -44,11 +44,14 @@ class TestRelease(unittest.TestCase):
     def test_a_package_that_stays_is_found(self) -> None:
         """The program answers after it was taken away, or it does not."""
         self.make("sums")
+        conf = self.root / "pacman.conf"
+        conf.write_text("[options]\nNoExtract = usr/share/man/*\n", encoding="utf-8")
         for status, words in ((0, "taken away"), (1, "left something behind")):
             folder = self.root / f"bin{status}"
             gone = f'case "$1" in -Rn) [ {status} = 1 ] || rm "{folder}/tool" ;; esac'
             programs = folder_of(folder, pacman=gone, chown="true", runuser=f"touch {NAME}-0.0.1-1-any.pkg.tar.zst",
                                  tool="echo tool 0.0.1")
-            said = run(str(self.dist), NAME, "0.0.1", "tool", script=ROOT / "scripts/try_package.sh", PATH=programs)
+            said = run(str(self.dist), NAME, "0.0.1", "tool", script=ROOT / "scripts/try_package.sh", PATH=programs,
+                       PACMAN_CONF=str(conf))
             self.assertEqual(said.returncode, status, said.stderr)
             self.assertIn(words, said.stdout + said.stderr)

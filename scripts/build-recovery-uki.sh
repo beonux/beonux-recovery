@@ -1,14 +1,25 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Build and install the self-contained Beonux EFI recovery UKI + SHA-256 manifest
 set -euo pipefail
 
 EFI_DIR="${BEONUX_EFI_DIR:-/efi}"
-KERNEL_IMG="${BEONUX_KERNEL_IMG:-/boot/vmlinuz-linux-cachyos}"
+KERNEL_IMG="${BEONUX_KERNEL_IMG:-}"
 MKINITCPIO_CONF="${BEONUX_MKINITCPIO_CONF:-/etc/mkinitcpio.d/beonux-recovery.conf}"
 CMDLINE="${BEONUX_RECOVERY_CMDLINE:-quiet rd.beonux.recovery=1 loglevel=3}"
 OUT_UKI="${EFI_DIR}/EFI/Linux/beonux-recovery.efi"
 OUT_SHA="${EFI_DIR}/EFI/Linux/beonux-recovery.sha256"
+
+# Without a name it is the kernel of Beonux, or else the newest one that a package has installed.
+if [ -z "$KERNEL_IMG" ]; then
+    system="${BEONUX_SYSTEM_ROOT:-}"
+    KERNEL_IMG="$(printf '%s\n' "$system"/usr/lib/modules/*/vmlinuz | sort -V | tail -n1)"
+    [ ! -f "$system/boot/vmlinuz-linux-cachyos" ] || KERNEL_IMG="$system/boot/vmlinuz-linux-cachyos"
+    if [ ! -f "$KERNEL_IMG" ]; then
+        echo "There is no kernel here yet. The recovery system is built when one is installed."
+        exit 0
+    fi
+fi
 
 if [ "${BEONUX_DRY_RUN:-0}" = "1" ]; then
     echo "[dry-run] mkinitcpio -c ${MKINITCPIO_CONF} --kernel ${KERNEL_IMG} --uki ${OUT_UKI}"

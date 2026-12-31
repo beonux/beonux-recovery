@@ -111,12 +111,24 @@ class TestChoices(unittest.TestCase):
         script = ROOT / "scripts/build-recovery-uki.sh"
         programs = folder_of(self.root / "bin", id='echo "$PERSON"', mkinitcpio='while [ "$1" != --uki ]; do shift; done; echo new > "$2"',
                              **{"beonux-recovery": f'exec bash "{ROOT}/bin/beonux-recovery" "$@"'})
-        nobody = run(script=script, PATH=programs, BEONUX_EFI_DIR=str(self.efi), PERSON="1000")
+        nobody = run(script=script, PATH=programs, BEONUX_EFI_DIR=str(self.efi), PERSON="1000", BEONUX_KERNEL_IMG="k")
         self.assertEqual((nobody.returncode, list(self.efi.iterdir())), (1, []), nobody.stderr)
-        built = run(script=script, PATH=programs, BEONUX_EFI_DIR=str(self.efi), PERSON="0")
+        built = run(script=script, PATH=programs, BEONUX_EFI_DIR=str(self.efi), PERSON="0", BEONUX_KERNEL_IMG="k")
         self.assertIn("[build-recovery-uki] Built and verified", built.stdout, built.stderr)
         self.assertEqual(sorted(path.name for path in self.efi.rglob("*") if path.is_file()),
                          ["beonux-recovery.conf", "beonux-recovery.efi", "beonux-recovery.sha256"])
+
+    def test_the_kernel_is_one_that_is_installed(self) -> None:
+        """None at first, then the newest of two, and the one of Beonux before all others."""
+        def _said() -> str:
+            return run(script=ROOT / "scripts/build-recovery-uki.sh", BEONUX_SYSTEM_ROOT=str(self.root), BEONUX_DRY_RUN="1").stdout
+
+        self.assertIn("There is no kernel here yet.", _said())
+        for place in ("usr/lib/modules/7.9.1/vmlinuz", "usr/lib/modules/7.10.1/vmlinuz", "boot/vmlinuz-linux-cachyos"):
+            kernel = self.root / place
+            kernel.parent.mkdir(parents=True, exist_ok=True)
+            kernel.touch()
+            self.assertIn(f"--kernel {kernel} ", _said())
 
     def test_the_recovery_system_holds_what_the_program_calls(self) -> None:
         """The hook of mkinitcpio, read with stand-ins for its two functions."""

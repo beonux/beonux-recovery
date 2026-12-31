@@ -19,7 +19,9 @@ pacman -Syu --needed --noconfirm "${depends[@]}" "${makedepends[@]}" "${checkdep
 # makepkg refuses to be root.
 chown -R nobody "$work"
 (cd "$work" && runuser -u nobody -- env HOME="$work" makepkg)
-pacman -U --noconfirm "$work/$name-$version"-*.pkg.tar.*
+# The container leaves manual pages out, and a person does not.
+sed '/^NoExtract/d' "${PACMAN_CONF:-/etc/pacman.conf}" > "$work/pacman.conf"
+pacman --config "$work/pacman.conf" -U --noconfirm "$work/$name-$version"-*.pkg.tar.*
 test "$("$program" --version)" = "$program $version"
 pacman -Qkk "$name"
 pacman -Rn --noconfirm "$name"

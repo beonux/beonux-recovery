@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- The recovery system is built with the kernel that is installed. Without the one of Beonux, installing the package ended with an error.
 - `rollback --slot` takes the name of a system only. A path was written into the settings of the start menu.
 - An option without its value is an error with a sentence. `--version` works.
 - A manual page, `make install` with a `PREFIX`, `make uninstall`, a recipe for Arch Linux that is tried in a clean container, and a trial of a release.
