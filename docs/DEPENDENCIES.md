@@ -31,6 +31,8 @@ The program has no library. It calls these, all of which Beonux has:
 
 `ruff`, in `.github/ruff.txt` with its checksum, checks our Python in CI.
 
+`reuse` 6.3.0 with `chardet` 7.8.0 looks in CI that every file names its licence. Both, and what they need, are in `.github/reuse.txt` with their checksums.
+
 ## For CI and releases
 
 | Name | Version | Why |

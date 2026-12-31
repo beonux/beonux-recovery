@@ -13,7 +13,9 @@
 | `make install DESTDIR=…`, `make uninstall DESTDIR=…` | Puts the files where a package has them, and takes them away. `PREFIX` is `/usr` unless you name another | |
 | `make lean` | Checks the proofs about the way back | the Lean that `proofs/lean-toolchain` names |
 
-`.devcontainer/` has all of this but Lean. A job on GitHub builds it from nothing and runs `make test` in it. No test touches the disk, the firmware or the start menu of your computer: programs such as `cryptsetup` are stand-ins, and folders are new ones.
+`.devcontainer/` has what `make test` needs. A job on GitHub builds it from nothing and runs `make test` in it. No test touches the disk, the firmware or the start menu of your computer: programs such as `cryptsetup` are stand-ins, and folders are new ones.
+
+The fuzzer, `fuzz/fuzz_entries.py`, runs on every pull request (`cflite-pr.yml`), in the container of OSS-Fuzz that `.clusterfuzzlite/Dockerfile` names. It needs Atheris, which that container has.
 
 ## Releases
 
@@ -21,6 +23,14 @@
 
 ```sh
 for part in source sums; do scripts/release.sh beonux-recovery "$part"; done
+scripts/release.sh beonux-recovery notes
+```
+
+The package of these files is tried in a new container, here Arch Linux. CI uses the same one:
+
+```sh
+docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/scripts:/scripts:ro" archlinux:base-devel \
+  /scripts/try_package.sh /dist beonux-recovery "$(python3 -I scripts/check_versions.py --print)" beonux-recovery
 ```
 
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).
