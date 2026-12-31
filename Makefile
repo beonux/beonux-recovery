@@ -9,6 +9,8 @@ check:
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-name.py
 	@python3 scripts/check_names.py
+	@python3 -I scripts/check_links.py
+	@python3 -I scripts/check_versions.py
 	@bash -n bin/beonux-recovery
 	@bash -n scripts/build-recovery-uki.sh
 	@bash -n mkinitcpio/beonux-recovery.conf
