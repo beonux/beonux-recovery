@@ -9,6 +9,23 @@ For a Beonux that does not start, or not well. Your files stay as they are in ev
 - **Beonux still starts:** open Terminal.
 - **It does not:** start Beonux from a USB key, as the [guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) shows, and open Terminal there. The start partition of your disk has to be mounted first: `sudo mount /dev/nvme0n1p1 /mnt`, and then add `--efi /mnt` to each command. `lsblk` shows the names of your disks.
 
+## If you come from another system
+
+| You know | Here | The difference |
+| :--- | :--- | :--- |
+| Windows: System Restore | `rollback` | The whole system goes back to the version before. Your files stay as they are |
+| macOS: Recovery | Beonux on a USB key | It starts beside the installed system and can look into it or install it again |
+| Timeshift, Snapper: the system | `slots`, `rollback` | There are two whole versions of the system, and nothing to choose from a long list |
+| Snapper: your files | `snapshots` | It lists the snapshots in `/.snapshots`, if there are any, and brings nothing back by itself. A snapshot is on the same disk, so keep a backup too |
+| `fsck` | `check-fs` | It only looks, and repairs nothing |
+| `arch-chroot`, `cachyos-recovery` | `chroot` | It unlocks and mounts the disk by itself, and closes both when you leave |
+
+The first steps:
+
+1. `sudo beonux-recovery status` shows what is on the disk. It changes nothing.
+2. Put `--dry-run` before a command to see what it would do.
+3. Run the command without it.
+
 ## Go back to the version before
 
 ```sh
