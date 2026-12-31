@@ -7,6 +7,9 @@
 | `make coverage` | Fails when a line of a Python or shell program never runs in a test | |
 | `make bench` | How long the program takes with ten systems on the disk; fails above half a second | |
 | `make complexity` | Fails when a Python function gets harder to read | rust-code-analysis-cli 0.0.25 |
+| `shellcheck bin/beonux-recovery scripts/*.sh` | Mistakes in our shell programs | shellcheck |
+| `ruff check .` | The lint of our Python programs | ruff 0.17.8 |
+| `make licences` | Fails when a file does not name its licence | reuse 6.3.0 with chardet |
 | `make install DESTDIR=…`, `make uninstall DESTDIR=…` | Puts the files where a package has them, and takes them away. `PREFIX` is `/usr` unless you name another | |
 | `make lean` | Checks the proofs about the way back | the Lean that `proofs/lean-toolchain` names |
 
