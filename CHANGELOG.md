@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Highlights
 
 * **Back to a system that worked**: one command starts the version before, and it says first what it would do.
-* **Repairs without a USB key**: a small recovery system waits on the disk, and opens an encrypted Beonux with your password.
+* **Opens an encrypted Beonux**: started from a USB key, it unlocks the installed system with your password, so that you can repair it.
 * **A rule that is proved**: which version to go back to is decided by a rule that Lean has checked.
 
 ### Changes
