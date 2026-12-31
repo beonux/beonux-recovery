@@ -1,6 +1,6 @@
 # Ecosystem Comparison
 
-`beonux-recovery` adapts the on-disk EFI recovery pattern pioneered by [CachyOS Recovery](https://github.com/CachyOS/cachyos-recovery) to Beonux OS's A/B verified EROFS + Btrfs storage layout.
+`beonux-recovery` adapts the on-disk EFI recovery pattern pioneered by [CachyOS Recovery](https://github.com/CachyOS/cachyos-recovery) to the A/B verified EROFS + Btrfs storage layout.
 
 | Capability | `beonux-recovery` | `cachyos-recovery` | Beonux on a USB key |
 | :--- | :--- | :--- | :--- |

@@ -7,7 +7,7 @@
 <h1 align="center">beonux-recovery</h1>
 
 <p align="center">
-  Recover Beonux OS directly from the EFI System Partition without a USB stick, rolling back A/B slots or repairing Btrfs and LUKS2 safely.
+  Go back to the version of Beonux that worked, or repair the disk, from a USB key. Starting without one comes later.
 </p>
 
 <p align="center">
@@ -68,7 +68,7 @@ cd beonux-recovery
 sudo make install
 ```
 
-`sudo make uninstall` takes everything away again, and `PREFIX=/usr/local` puts it there. [Packaging](docs/PACKAGING.md) has a recipe for Arch Linux.
+`sudo make uninstall` takes everything away again. To install under `/usr/local`, add `PREFIX=/usr/local` to both `make` commands. [Packaging](docs/PACKAGING.md) has a recipe for Arch Linux.
 
 ---
 
@@ -135,10 +135,10 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| A/B UKI rollback | Detects `blessed`, `unblessed (testing)`, and `failed (+0-N)` slots and pins the previous known-good UKI | Verified in unit tests |
+| Going back | Sees which system has passed its trial, which one is being tried and which one failed, and starts the last one that passed | Verified in unit tests |
 | Recovery UKI build | Packages `btrfs`, `cryptsetup`, `erofs`, `dm_verity`, `hid_apple`, and `apple_bce` with zstd level 19 | Verified via dry-run & syntax checks |
 | Integrity check | Writes and verifies `beonux-recovery.sha256` alongside `/efi/EFI/Linux/beonux-recovery.efi` | Verified in unit tests |
-| Repair shell | Unlocks the disk, opens the installed Beonux and lends it the system of the running one | Tested with stand-ins for the disk programs, not yet on a real disk |
+| Repair shell | Unlocks the disk, opens the installed Beonux and gives it the devices of the running system | Tested with stand-ins for the disk programs, not yet on a real disk |
 | Pacman automation | Refreshes the recovery UKI automatically via `90-beonux-recovery.hook` on kernel updates | In the package |
 
 ---
@@ -149,7 +149,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | :--- | :---: | :---: | :---: |
 | `beonux-recovery` | On-disk EFI System Partition | A/B EROFS UKI slots + the Btrfs volume with your files | Yes |
 | `cachyos-recovery` | On-disk EFI System Partition | Mutable Btrfs root + Snapper snapshots | Yes |
-| Beonux on a USB key | External USB flash drive | Bare-metal reinstall or wiped EFI partition | User-controlled |
+| Beonux on a USB key | External USB flash drive | Bare-metal reinstall or wiped EFI partition | Yes, unless you install again |
 
 See [the comparison](docs/COMPARISON.md) for trade-offs and design notes.
 
@@ -168,11 +168,11 @@ Not measured yet: the size of the recovery system, and how long it takes to star
 
 ## Features
 
-### Boot recovery without a USB stick
-
-`build-recovery-uki.sh` generates a self-contained Unified Kernel Image at `/efi/EFI/Linux/beonux-recovery.efi` and registers `/efi/loader/entries/beonux-recovery.conf`. Even when both `/usr` slots or userland configuration break, you can choose **Beonux OS Recovery Environment** in the `systemd-boot` menu.
+### Boot recovery without a USB stick (not in the image yet)
 
 The image of Beonux 0.0.1 does not contain this file yet. Start from the USB key instead, and run `beonux-recovery` there.
+
+`build-recovery-uki.sh` writes one file that starts by itself, `/efi/EFI/Linux/beonux-recovery.efi`, and its entry `/efi/loader/entries/beonux-recovery.conf`. Even when no version of Beonux starts, you can choose **Beonux Recovery** in the menu at the start.
 
 ### Safe A/B rollback
 

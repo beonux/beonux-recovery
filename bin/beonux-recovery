@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# beonux-recovery: Self-contained EFI recovery CLI & TUI for Beonux OS
+# beonux-recovery: recovery for Beonux, by commands or a menu
 # Inspired by CachyOS-Recovery — supports A/B UKI rollback, Btrfs snapshot
 # listing, LUKS2 unlock,
 # chroot repair, and systemd-boot recovery entry management.
@@ -13,7 +13,7 @@ DRY_RUN="${BEONUX_DRY_RUN:-0}"
 
 usage() {
     cat <<'EOF'
-beonux-recovery — Beonux OS EFI Recovery Environment (v0.0.1)
+beonux-recovery: Beonux Recovery (v0.0.1)
 
 Usage:
   beonux-recovery [options] <command>
@@ -193,7 +193,7 @@ cmd_install_entry() {
     fi
     mkdir -p "$entries_dir"
     cat > "$entry_file" <<'EOF'
-title   Beonux OS Recovery Environment
+title   Beonux Recovery
 version 0.0.1
 efi     /EFI/Linux/beonux-recovery.efi
 options rd.beonux.recovery=1 systemd.unit=rescue.target
@@ -274,7 +274,7 @@ choice() {
 
 cmd_menu() {
     while :; do
-        printf '\n=== Beonux OS Recovery Environment (v%s) ===\n' "$VERSION"
+        printf '\n=== Beonux Recovery (v%s) ===\n' "$VERSION"
         printf '  1) System & A/B slot status\n'
         printf '  2) Roll back to previous A/B slot\n'
         printf '  3) List Btrfs snapshots\n'

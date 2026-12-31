@@ -14,7 +14,7 @@ build() {
 
 help() {
     cat <<'HELPEOF'
-Includes the self-contained Beonux OS recovery TUI and Btrfs/LUKS2/A-B slot repair
+Includes the recovery menu of Beonux and Btrfs/LUKS2/A-B slot repair
 utilities inside the EFI recovery Unified Kernel Image.
 HELPEOF
 }

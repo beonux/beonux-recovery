@@ -40,7 +40,7 @@ class TestChoices(unittest.TestCase):
         for words in ("No blessed UKI slot", "Recovery UKI not found", "Invalid option: 9", "Recovery UKI: not installed",
                       "No snapshot directory", "No Beonux A/B UKI entries"):
             self.assertIn(words, said)
-        self.assertEqual(said.count("=== Beonux OS Recovery Environment"), 7)
+        self.assertEqual(said.count("=== Beonux Recovery"), 7)
 
     def test_the_menu_ends_when_nobody_can_type(self) -> None:
         """A closed terminal is no error."""
