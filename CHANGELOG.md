@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+### Highlights
+
+* **Back to a system that worked**: one command starts the version before, and it says first what it would do.
+* **Repairs without a USB key**: a small recovery system waits on the disk, and opens an encrypted Beonux with your password.
+* **A rule that is proved**: which version to go back to is decided by a rule that Lean has checked.
+
+### Changes
+
+- The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - bash, fish and zsh offer the commands and options on Tab.
 - The files of a release are no longer kept in Git. They were old with the next commit.

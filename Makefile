@@ -108,3 +108,8 @@ sbom:
 lean:
 	@! grep -rnwE "sorry|admit|axiom|native_decide" proofs --include="*.lean" --exclude-dir=.lake
 	@PATH="$$HOME/.elan/bin:$$PATH" bash -c "cd proofs && lake build"
+
+# Every file names its licence.
+.PHONY: licences
+licences:
+	@reuse lint --quiet

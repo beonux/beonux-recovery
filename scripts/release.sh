@@ -7,7 +7,8 @@
 #
 #   scripts/release.sh NAME source     the source, and the list of its files
 #   scripts/release.sh NAME sums       the checksums, and the package recipe with the right one
-#   scripts/release.sh NAME notes      prints what the changelog says about this version
+#   scripts/release.sh NAME notes      prints the text beside the files; behind it the file with what
+#                                      GitHub says about the merged changes, or nothing for a trial
 #
 # The same commit gives the same archive.
 set -euo pipefail
@@ -32,7 +33,7 @@ sums)
     sha256sum -c SHA256SUMS
     ;;
 notes)
-    awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md
+    python3 -I scripts/release_notes.py "$name" "$version" "${@:3}"
     ;;
 *)
     echo "release.sh: no part called $part" >&2

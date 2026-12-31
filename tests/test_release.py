@@ -35,9 +35,11 @@ class TestRelease(unittest.TestCase):
         self.assertIn(f"sha256sums=('{sums[f'{NAME}-0.0.1.tar.gz']}')", (self.dist / "PKGBUILD").read_text())
 
     def test_the_notes_are_those_of_this_version(self) -> None:
-        """What the changelog says, without its title. A part that is not there is an error."""
+        """The highlights of the changelog beside the checksums. A part that is not there is an error."""
+        self.make("sums")
         said = self.make("notes").stdout
-        self.assertIn("- ", said)
+        self.assertIn("* **", said)
+        self.assertIn("  PKGBUILD\n", said)
         self.assertNotIn("## [", said)
         self.assertEqual(self.make("nothing").returncode, 2)
 
