@@ -98,6 +98,17 @@ def extract_placeholders(template: str) -> list[int]:
     return sorted({int(m) for m in _PLACEHOLDER_RE.findall(template)})
 
 
+def is_digest(word: str) -> bool:
+    """Whether this is a SHA-256 checksum, as sha256sum writes it."""
+    return len(word) == 64 and all(sign in "0123456789abcdefABCDEF" for sign in word)
+
+
+def is_file_name(name: str) -> bool:
+    """Whether this names a file beside the manifest, and nothing outside its folder."""
+    has_way_out = any(part in name for part in ("/", "\\", ".."))
+    return bool(name) and not has_way_out and all(ord(sign) >= 32 and ord(sign) != 127 for sign in name)
+
+
 def validate_sha256_manifest(text: str) -> list[tuple[str, str]]:
     """Parse and strictly validate a SHA256SUMS manifest, rejecting path traversal."""
     entries: list[tuple[str, str]] = []
@@ -109,10 +120,10 @@ def validate_sha256_manifest(text: str) -> list[tuple[str, str]]:
         if len(parts) != 2:
             raise ValueError(f"malformed manifest line: {line}")
         digest, raw_name = parts
-        if len(digest) != 64 or any(c not in "0123456789abcdefABCDEF" for c in digest):
+        if not is_digest(digest):
             raise ValueError("invalid sha256 digest")
         name = raw_name.lstrip("*")
-        if not name or "/" in name or "\\" in name or ".." in name or any(ord(c) < 32 or ord(c) == 127 for c in name):
+        if not is_file_name(name):
             raise ValueError(f"unsafe filename: {raw_name}")
         entries.append((digest.lower(), name))
     return entries

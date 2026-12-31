@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- A check for functions that are hard to read (`make complexity`), of every Rust and Python file. The three that are over a limit may not get worse.
 - `rollback` tells the firmware too. After an update that was tried, its choice counted more than the file that was written, and
   the version that failed started again.
 - Remove the copied Lean proofs. They described no code of this repository; the rules for updates are proven in beonux-decisions.

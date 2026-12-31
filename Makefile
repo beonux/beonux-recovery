@@ -1,8 +1,12 @@
-.PHONY: check test install verify-install
+.PHONY: complexity check test install verify-install
 
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONPYCACHEPREFIX := /tmp/beonux-recovery-pycache
 DESTDIR ?=
+
+# How hard each function is to read. Needs rust-code-analysis-cli 0.0.25.
+complexity:
+	@python3 -I scripts/complexity_check.py
 
 check:
 	@python3 scripts/check-diagrams.py
