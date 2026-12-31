@@ -1,5 +1,5 @@
 # Support
 
-- **Issues:** https://github.com/beonux/beonux-recovery/issues
-- **Security vulnerabilities:** https://github.com/beonux/beonux-recovery/security/advisories/new
-- **Diagnostics:** Run `python3 scripts/observability.py --json` (or `beonux-ctl`/`beonux-upgrade status --json`) and attach the output.
+- **How something works:** [the user manual](docs/USER-MANUAL.md), and `man beonux-recovery`.
+- **Faults and wishes:** [issues](https://github.com/beonux/beonux-recovery/issues). Please add what `beonux-recovery --version` and `beonux-recovery status` print, and whether you started from the disk or from a USB key.
+- **Weaknesses:** [privately](https://github.com/beonux/beonux-recovery/security/advisories/new), never in an issue.

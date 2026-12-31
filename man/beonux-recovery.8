@@ -1,0 +1,101 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: MIT OR Apache-2.0
+.TH BEONUX-RECOVERY 8 2026-12-31 "beonux-recovery 0.0.1" "System Administration"
+.SH NAME
+beonux-recovery \- repair a Beonux that does not start
+.SH SYNOPSIS
+.B beonux-recovery
+.RI [ options ]
+.I command
+.SH DESCRIPTION
+Shows which versions of Beonux are on the disk, goes back to one that worked, checks the disk, and opens a shell in the installed system.
+It works in the running system, from a USB key with Beonux, and in the recovery system of its own.
+.SH COMMANDS
+.TP
+.B menu
+Ask what to do, step by step.
+.TP
+.B status
+Show whether the recovery system is there, and the versions as
+.B slots
+does.
+.TP
+.B slots
+Show each version of Beonux on the disk: blessed when it has passed its trial, testing while it is on trial, failed when it has no tries left.
+.TP
+.BR rollback " [" \-\-slot " \fIfile\fR]"
+Start the version before from now on.
+Only one that has passed its trial is chosen, unless
+.B \-\-slot
+names another one.
+.TP
+.BR snapshots " [" \-\-dir " \fIpath\fR]"
+Show the snapshots of your files, from
+.I /.snapshots
+or the folder that is named.
+.TP
+.B install\-entry
+Put the recovery system into the start menu, if it is on the disk.
+.TP
+.B verify
+Compare the recovery system with its checksum.
+.TP
+.BR chroot " " \-\-device " \fIdisk\fR"
+Unlock the disk if it is locked, open the installed system and start a shell in it.
+Type exit to leave.
+Everything is closed again after that.
+.TP
+.B repair\-boot
+Write the start program again, and the entry of the recovery system.
+.TP
+.BR check\-fs " " \-\-device " \fIdisk\fR"
+Look for faults on a Btrfs disk.
+Nothing is changed.
+.TP
+.B version
+Print the version.
+.SH OPTIONS
+.TP
+.BI \-\-efi " folder"
+Where the partition with the start files is, instead of
+.IR /efi .
+.TP
+.BI \-\-root " folder"
+Where the installed system is opened, instead of
+.IR /mnt/beonux\-target .
+.TP
+.B \-\-dry\-run
+Show what would be changed, and change nothing.
+.TP
+.BR \-h ", " \-\-help
+Show the commands and options.
+.TP
+.BR \-V ", " \-\-version
+Print the version.
+.SH ENVIRONMENT
+.BR BEONUX_EFI_DIR ,
+.B BEONUX_TARGET_ROOT
+and
+.B BEONUX_DRY_RUN=1
+are the same as the options above, which count more.
+.SH EXIT STATUS
+0 when it is done, and 1 when it is not.
+The reason is on the standard error.
+.SH FILES
+.TP
+.I /efi/EFI/Linux/
+The versions of Beonux, one file for each.
+.TP
+.I /efi/loader/loader.conf
+Which one starts.
+.SH EXAMPLES
+.EX
+beonux\-recovery \-\-dry\-run rollback
+beonux\-recovery chroot \-\-device /dev/nvme0n1p3
+.EE
+.SH REPORTING BUGS
+https://github.com/beonux/beonux\-recovery/issues
+.SH SEE ALSO
+.BR bootctl (1),
+.BR btrfs\-check (8),
+.BR cryptsetup (8)

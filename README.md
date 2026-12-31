@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 
 <p align="center">
   <img src="https://cloudcdn.pro/beonux-icons/v1/logos/beonux-icons.svg" alt="Beonux b logo" width="128" />
@@ -16,7 +16,7 @@
   <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-recovery"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-recovery?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="https://www.bestpractices.dev/projects/19072"><img src="https://img.shields.io/cii/percentage/19072?style=for-the-badge&amp;label=OpenSSF%20Best%20Practices&amp;logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License: MIT" height="28" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=for-the-badge" alt="License: MIT OR Apache-2.0" height="28" /></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Bash-93450a.svg?style=for-the-badge&amp;logo=linux" alt="Bash" height="28" /></a>
 </p>
 
@@ -60,36 +60,33 @@
 
 ## Install
 
-`beonux-recovery` builds a self-contained EFI recovery Unified Kernel Image (`beonux-recovery.efi`) and CLI/TUI inspired by [CachyOS Recovery](https://github.com/CachyOS/cachyos-recovery). Clone the repository to inspect, test, or stage an installation.
+The image of Beonux contains `beonux-recovery`. Nothing is released apart from it yet. To install it yourself on a system with mkinitcpio and systemd-boot:
 
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-recovery.git
 cd beonux-recovery
+sudo make install
 ```
+
+`sudo make uninstall` takes everything away again, and `PREFIX=/usr/local` puts it there. [Packaging](docs/PACKAGING.md) has a recipe for Arch Linux.
 
 ---
 
 ## Requirements
 
-Building a real recovery UKI on a Linux host requires `bash`, `mkinitcpio`, `btrfs-progs`, `cryptsetup`, and `systemd` (`bootctl`). Running `make test` and staged `DESTDIR` checks requires only `bash`, `make`, and Python 3.
+Bash 5, systemd, btrfs-progs, cryptsetup and util-linux, and mkinitcpio to build the recovery system. The tests need only Bash, Make, Git and Python 3. [Each has its reason](docs/DEPENDENCIES.md).
 
 ---
 
 ## Quick Start
 
 ```sh
-make test
-stage=$(mktemp -d)
-make install DESTDIR="$stage"
-"$stage/usr/bin/beonux-recovery" --help
+beonux-recovery status              # what is on the disk
+beonux-recovery --dry-run rollback  # what going back would do
+sudo beonux-recovery rollback       # go back to the version before
 ```
 
-To inspect an EFI partition without writing any changes:
-
-```sh
-beonux-recovery --efi /efi status
-beonux-recovery --efi /efi --dry-run rollback
-```
+[The manual](docs/USER-MANUAL.md) says what to do when the computer does not start at all.
 
 ---
 
@@ -141,7 +138,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Recovery UKI build | Packages `btrfs`, `cryptsetup`, `erofs`, `dm_verity`, `hid_apple`, and `apple_bce` with zstd level 19 | Verified via dry-run & syntax checks |
 | Integrity check | Writes and verifies `beonux-recovery.sha256` alongside `/efi/EFI/Linux/beonux-recovery.efi` | Verified in unit tests |
 | Repair shell | Unlocks the disk, opens the installed Beonux and lends it the system of the running one | Tested with stand-ins for the disk programs, not yet on a real disk |
-| Pacman automation | Refreshes the recovery UKI automatically via `90-beonux-recovery.hook` on kernel updates | Packaged in `PKGBUILD` |
+| Pacman automation | Refreshes the recovery UKI automatically via `90-beonux-recovery.hook` on kernel updates | In the package |
 
 ---
 
@@ -159,9 +156,12 @@ See [the comparison](docs/COMPARISON.md) for trade-offs and design notes.
 
 ## Benchmarks
 
-Not measured yet: the size of the recovery system, and how long it takes to start.
+| Scenario | Result | Environment |
+| :--- | ---: | :--- |
+| Show ten systems on the disk | 4 ms | Ryzen AI 9 HX 370, 31 December 2026 |
+| The checksum of a recovery system of 70 MB | 54 ms | The same |
 
-See [how to measure recovery timings and UKI size](docs/BENCHMARKS.md).
+Not measured yet: the size of the recovery system, and how long it takes to start. See [how to measure](docs/BENCHMARKS.md).
 
 ---
 
@@ -224,37 +224,39 @@ Do not rely on `beonux-recovery` if the EFI System Partition itself has been for
 
 ```sh
 make test
+make coverage
 ```
 
-`make test` checks README structure and local links, validates Bash syntax across all scripts, hooks, and `PKGBUILD`, runs the unit test suite in [tests/test_recovery.py](tests/test_recovery.py), and verifies a staged `DESTDIR` install.
+[The guide](DEVELOPMENT.md) lists every command and what it needs. `.devcontainer/` has the tools.
 
 ---
 
 ## Security
 
-`beonux-recovery` never opens network ports, downloads unsigned code, or modifies `/home` during rollback. `build-recovery-uki.sh` writes to a temporary file before atomically replacing `beonux-recovery.efi`, records a SHA-256 checksum in `beonux-recovery.sha256`, and verifies it immediately.
+The program uses no network, chooses only a system that has passed its trial, and writes the recovery system whole or not at all. A fuzzer gives it strange names. [The threat model](docs/THREAT_MODEL.md) says what is covered and what is not.
 
-Report vulnerabilities privately via [SECURITY.md](SECURITY.md).
+Report a weakness [privately](SECURITY.md); you get an answer within 14 days.
 
 ---
 
 ## Documentation
 
-- [Recovery CLI & TUI](bin/beonux-recovery)
-- [UKI build script](scripts/build-recovery-uki.sh)
-- [Benchmarks & measurement](docs/BENCHMARKS.md)
-- [Ecosystem comparison](docs/COMPARISON.md)
-- [Contributing](CONTRIBUTING.md)
-- [Beonux Wiki](https://wiki.beonux.com/)
+- [User manual](docs/USER-MANUAL.md)
+- [Architecture](docs/ARCHITECTURE.md), and [decisions](docs/adr)
+- [Packaging, for distributions](docs/PACKAGING.md)
+- [Dependencies, each with its reason](docs/DEPENDENCIES.md)
+- [The guide for developers](DEVELOPMENT.md), and [the plan](docs/IMPLEMENTATION-PLAN.md)
+- [How to contribute](CONTRIBUTING.md), and [where to ask](SUPPORT.md)
+- [Beonux handbook](https://wiki.beonux.com/)
 
 ---
 
 ## Stability guarantees
 
-CLI subcommands (`status`, `slots`, `rollback`, `snapshots`, `install-entry`, `verify`, `repair-boot`, `check-fs`, `chroot`, `menu`) are in `0.0.1` preview and may expand before `1.0.0`.
+None before the first release: everything can change. From then on the changelog names whatever stops working as before: a command, an option, a file that is written, or the lines that `slots` prints. The program needs Bash 5; a newer one only when a release says so.
 
 ---
 
 ## License
 
-The [MIT licence](LICENSE) covers this repository’s original work. The [Beonux Icons licence](https://github.com/beonux/beonux-icons/blob/main/LICENSE) sets separate terms for artwork.
+[MIT or Apache 2.0](LICENSE), at your choice. The [Beonux Icons licence](https://github.com/beonux/beonux-icons/blob/main/LICENSE) sets separate terms for artwork.

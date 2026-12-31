@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+pkgname=beonux-recovery
+pkgver=0.0.1
+pkgrel=1
+pkgdesc='Repair a Beonux that does not start: go back, check the disk, open a shell'
+arch=('any')
+url='https://github.com/beonux/beonux-recovery'
+license=('MIT OR Apache-2.0')
+depends=('bash' 'btrfs-progs' 'coreutils' 'cryptsetup' 'findutils' 'gawk' 'grep' 'mkinitcpio' 'systemd' 'util-linux')
+makedepends=()
+checkdepends=()
+optdepends=('beonux-upgrade: updates and going back in the running system')
+backup=('etc/mkinitcpio.d/beonux-recovery.conf')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+# scripts/release.sh writes the checksum of a release into its own copy of this file.
+sha256sums=('4a5cc425f2c6c0a4eb3bce92802dfba368322af51a0125b0b2bda3a9103284c1')
+
+check() {
+    make -C "$srcdir/$pkgname-$pkgver" test-package
+}
+
+package() {
+    make -C "$srcdir/$pkgname-$pkgver" install DESTDIR="$pkgdir"
+}

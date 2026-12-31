@@ -1,61 +1,52 @@
-# Architecture: Beonux Self-Contained Recovery Image (`beonux-recovery`)
+# Architecture (`beonux-recovery`)
 
-## Overview
+One Bash program, `bin/beonux-recovery`, and what puts it into a small system of its own that can start when nothing else does.
 
-`beonux/beonux-recovery` provides the Offline UEFI recovery UKI, rollback tooling, filesystem repair utilities, and zero-network rescue shell.
-Every build, test, and supply-chain verification step executes
-deterministically with zero unapproved third-party dependencies.
+| File | What it is |
+| :--- | :--- |
+| `bin/beonux-recovery` | The program: shows the systems on the disk, goes back, checks, opens a shell |
+| `scripts/build-recovery-uki.sh` | Builds the recovery system, one file for the start menu, with its checksum |
+| `mkinitcpio/` | What goes into that system, and what it starts first |
+| `pacman/` | Builds it again after a new kernel |
+| `efi/` | The entry in the start menu |
 
-## System Boundaries
+The image of Beonux 0.0.1 has the program and not the recovery system. Until it does, start from a USB key and run the program there.
+
+## The way back
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%
 flowchart TB
-    SRC["<b>Sources</b><br/>Code and configuration"]:::ingress
-    TEST["<b>Tests and fuzzing</b><br/>tests/ and fuzz/"]:::security
-    LIST["<b>Contents list</b><br/>The SBOM"]:::security
-    REPORT["<b>Report</b><br/>beonux.telemetry.v1 JSON"]:::storage
-    CI["<b>CI</b><br/>Pinned actions and CodeQL"]:::control
-    SRC --> TEST
-    SRC --> LIST
-    TEST --> REPORT
-    LIST --> REPORT
-    REPORT --> CI
+    DISK["<b>Systems on the disk</b><br/>/efi/EFI/Linux"]:::ingress
+    READ["<b>Read the names</b><br/>Passed, on trial, failed"]:::security
+    PICK["<b>Choose</b><br/>The passed one before"]:::control
+    FILE["<b>loader.conf</b><br/>Written whole or not"]:::storage
+    FIRM["<b>Firmware</b><br/>Told if it had a choice"]:::storage
+    DISK --> READ
+    READ --> PICK
+    PICK --> FILE
+    FILE --> FIRM
     classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
     classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
     classDef security fill:#E7F6EC,stroke:#166534,stroke-width:2px,color:#0F172A
     classDef storage fill:#EEF2F6,stroke:#334155,stroke-width:2px,color:#0F172A
 ```
 
-Figure 1. What checks a change - tests, fuzzing and the list of contents each report their result, and CI runs them for every change.
+Figure 1. How `rollback` chooses - only a system that has passed its trial can
+become the one that starts.
 
-**Legend:** blue is what goes in, green is a check, grey is what is kept, amber
-is what runs the checks. A solid line shows the order.
+**Legend:** blue is what is read, green is a check, amber decides, grey is what
+is written. A solid line shows the order.
 
-**Terms & units:** CI: continuous integration, the checks GitHub runs. CodeQL:
-GitHub's code scanner. Fuzzing: running code on made-up input to find faults.
-JSON: a text format for data. SBOM: software bill of materials, the list of contents. SHA-256: a
-fingerprint of 256 bits.
+**Terms & units:** Firmware: the program of the computer that runs before any
+system. Trial: the first starts of a new version, which systemd counts.
 
-## Core Components
+## Rules that hold
 
-- **Domain Boundary:** EFI recovery partition, Btrfs/EROFS mount boundary, and offline rescue CLI tools.
-- **Fuzzing (`fuzz/`):** ClusterFuzzLite targets with deterministic seed corpora
-  for continuous PR and batch fuzzing.
-- **Localization (`scripts/i18n_catalog.py` or `src/i18n.rs`):** Zero-dependency
-  6-locale catalog (`en-GB` default, `en-US`, `fr-FR`, `de-DE`, `es-ES`, `ja-JP`)
-  with verified placeholder parity.
-- **Supply Chain & Observability (`scripts/sbom.py`, `scripts/observability.py`):**
-  Deterministic SPDX 2.3 JSON SBOM generation, REUSE 3.3 licensing metadata, and
-  structured `beonux.telemetry.v1` JSON output.
+1. `rollback` without `--slot` never chooses a system that has not passed its trial. This is proved on a model in `proofs/`, and a test holds the program to the model.
+2. `--slot` takes a name, never a path.
+3. `--dry-run` changes nothing.
+4. The recovery system is written beside the old one, and takes its place only when it is whole.
+5. Nothing here uses the network.
 
-## Key Engineering Invariants
-
-1. **Hermetic & Reproducible:** Repeated builds and SBOM generations produce
-   byte-identical outputs.
-2. **Fail Safe:** Every state transition validates inputs and digests before
-   mutating persistent state.
-3. **Zero Listening Ports:** No runtime component opens an unauthenticated
-   network listener.
-4. **100% Verification Discipline:** Automated tests, fuzzing,
-   linting, and benchmarks run as blocking CI gates.
+[Decisions](adr) says why it is Bash and why it is a file of its own.

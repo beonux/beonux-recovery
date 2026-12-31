@@ -35,6 +35,9 @@ jobs:
           persist-credentials: false
       - name: Check README structure and links
         run: python3 scripts/check-readme.py
+      - name: What the check of the manual page needs
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends groff
+      - run: shellcheck bin/beonux-recovery scripts/*.sh
       - name: Run recovery checks, unit tests, and staged install verification
         run: make test coverage bench
 

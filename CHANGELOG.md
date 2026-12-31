@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- `rollback --slot` takes the name of a system only. A path was written into the settings of the start menu.
+- An option without its value is an error with a sentence. `--version` works.
+- A manual page, `make install` with a `PREFIX`, `make uninstall`, a recipe for Arch Linux that is tried in a clean container, and a trial of a release.
+- The fuzzer gives strange names and words to the program itself. It only knew a table of texts that nothing used; that table is gone, with a report about the repository.
 - A check for functions that are hard to read (`make complexity`), of every Rust and Python file. The three that are over a limit may not get worse.
 - `rollback` tells the firmware too. After an update that was tried, its choice counted more than the file that was written, and
   the version that failed started again.

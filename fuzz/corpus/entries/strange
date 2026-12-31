@@ -1,0 +1,6 @@
+ÿa b
+..
+$(touch x).efi
+-n.efi
++0.efi
+beonux-Ã©.efi

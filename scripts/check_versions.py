@@ -29,6 +29,7 @@ PLACES = {
     "CITATION.cff": rf"^version: \"?{NUMBER}",
     "man/*.[1-8]": rf"^\.TH \S+ \d \S+ \"[^\"]*?{NUMBER}\"",
     "pkg/arch/PKGBUILD": rf"^pkgver={NUMBER}$",
+    "pkg/fedora/*.spec": rf"^Version:\s+{NUMBER}$",
     "pkg/debian/changelog": rf"^\S+ \({NUMBER}-",
 }
 

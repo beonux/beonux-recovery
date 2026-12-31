@@ -36,6 +36,7 @@ Options:
   --root <dir>                 Override target mountpoint (default: /mnt/beonux-target)
   --dry-run                    Print mutating actions without applying them
   -h, --help                   Show this help
+  -V, --version                Print version
 EOF
 }
 
@@ -141,6 +142,8 @@ cmd_rollback() {
         fi
     fi
 
+    # This name goes into a settings file, so it is a name and neither a path nor two lines.
+    [[ "$chosen" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.efi$ ]] || die "This is not the name of a system: ${chosen}"
     if [ ! -f "${EFI_DIR}/EFI/Linux/${chosen}" ]; then
         die "Target UKI slot not found: ${EFI_DIR}/EFI/Linux/${chosen}"
     fi
@@ -297,6 +300,9 @@ main() {
     local cmd="" arg_slot="" arg_dir="" arg_dev=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
+            --efi | --root | --slot | --dir | --device) [ "$#" -ge 2 ] || die "$1 needs a value after it" ;;
+        esac
+        case "$1" in
             --efi) EFI_DIR="$2"; shift 2 ;;
             --root) TARGET_ROOT="$2"; shift 2 ;;
             --dry-run) DRY_RUN="1"; shift ;;
@@ -304,6 +310,7 @@ main() {
             --dir) arg_dir="$2"; shift 2 ;;
             --device) arg_dev="$2"; shift 2 ;;
             -h|--help) usage; exit 0 ;;
+            -V|--version) printf 'beonux-recovery %s\n' "$VERSION"; exit 0 ;;
             *)
                 if [ -z "$cmd" ]; then
                     cmd="$1"

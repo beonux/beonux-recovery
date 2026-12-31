@@ -42,6 +42,28 @@ class TestBeonuxRecovery(unittest.TestCase):
         self.assertIn("rollback", help_res.stdout)
         self.assertIn("snapshots", help_res.stdout)
 
+    def test_the_version_is_an_option_too(self) -> None:
+        """As with every program, `--version` works beside the command."""
+        for option in ("-V", "--version"):
+            self.assertEqual(run_cli(option).stdout, "beonux-recovery 0.0.1\n")
+
+    def test_an_option_without_its_value_says_so(self) -> None:
+        """A sentence, and not what Bash says about a missing word."""
+        for option in ("--efi", "--root", "--slot", "--dir", "--device"):
+            res = run_cli("rollback", option)
+            self.assertEqual((res.returncode, res.stderr), (1, f"[beonux-recovery] ERROR: {option} needs a value after it\n"))
+
+    def test_only_the_name_of_a_system_is_a_slot(self) -> None:
+        """A path or a second line would end up in the settings of the start menu."""
+        with tempfile.TemporaryDirectory() as td:
+            efi = Path(td)
+            (efi / "EFI/Linux").mkdir(parents=True)
+            (efi / "EFI/other.efi").touch()
+            for slot in ("../other.efi", "a.efi\ntimeout 0", "", "beonux.conf"):
+                res = run_cli("--efi", str(efi), "rollback", "--slot", slot)
+                self.assertEqual(res.returncode, 1, res.stdout)
+            self.assertFalse((efi / "loader").exists())
+
     def test_each_system_is_shown_with_its_state(self) -> None:
         """Function `test_each_system_is_shown_with_its_state`."""
         with tempfile.TemporaryDirectory() as td:

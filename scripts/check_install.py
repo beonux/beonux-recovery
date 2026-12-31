@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Check an installation: exactly the files that belong there, and nothing that names another place.
+
+    scripts/check_install.py STAGE PREFIX
+"""
+
+import re
+import sys
+from pathlib import Path
+
+PROGRAM = "bin/beonux-recovery"
+BUILDER = "libexec/beonux-recovery/build-recovery-uki.sh"
+UNDER_PREFIX = {
+    PROGRAM,
+    BUILDER,
+    "share/beonux-recovery/loader-entry.conf",
+    "share/licenses/beonux-recovery/Apache-2.0.txt",
+    "share/licenses/beonux-recovery/MIT.txt",
+    "share/man/man8/beonux-recovery.8",
+}
+# mkinitcpio and pacman look for these only here.
+FIXED = {
+    "etc/mkinitcpio.d/beonux-recovery.conf",
+    "usr/lib/initcpio/hooks/beonux-recovery",
+    "usr/lib/initcpio/install/beonux-recovery",
+    "usr/share/libalpm/hooks/90-beonux-recovery.hook",
+}
+NAMED = re.compile(r"[\w/]*/(?:bin/beonux-recovery\b|libexec/beonux-recovery/[\w.-]+)")
+
+
+def faults_in(stage: Path, prefix: str) -> list[str]:
+    """What is wrong with the files under `stage`."""
+    home = prefix.strip("/")
+    found = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()}
+    wanted = FIXED | {f"{home}/{name}" for name in UNDER_PREFIX}
+    if found != wanted:
+        return [f"missing {sorted(wanted - found)}, not expected {sorted(found - wanted)}"]
+    faults = [f"{name} cannot be run" for name in (PROGRAM, BUILDER) if not (stage / home / name).stat().st_mode & 0o100]
+    for name in sorted(FIXED):
+        for place in NAMED.findall((stage / name).read_text(encoding="utf-8")):
+            if not (stage / place.strip("/")).is_file():
+                faults.append(f"{name} names {place}, and nothing is there")
+    return faults
+
+
+def main() -> int:
+    """Check the installation that the command line names."""
+    stage, prefix = Path(sys.argv[1]), sys.argv[2]
+    faults = faults_in(stage, prefix)
+    count = len(UNDER_PREFIX | FIXED)
+    print("\n".join(faults) if faults else f"installation in {prefix}: {count} files, each place that they name is there")
+    return 1 if faults else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
