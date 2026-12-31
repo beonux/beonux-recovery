@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - 2026-12-20
 
+- bash, fish and zsh offer the commands and options on Tab.
+- The files of a release are no longer kept in Git. They were old with the next commit.
+- [VERIFYING.md](docs/VERIFYING.md) shows how to check a signature, with the keys in `KEYS.asc`. A job builds the development container from nothing and runs every test in it.
 - The recovery system is built with the kernel that is installed. Without the one of Beonux, installing the package ended with an error.
 - `rollback --slot` takes the name of a system only. A path was written into the settings of the start menu.
 - An option without its value is an error with a sentence. `--version` works.

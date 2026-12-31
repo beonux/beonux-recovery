@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+complete -c beonux-recovery -f
+complete -c beonux-recovery -n __fish_use_subcommand -a menu -d 'Choose from a list'
+complete -c beonux-recovery -n __fish_use_subcommand -a status -d 'Show both systems, the recovery entry and the mounts'
+complete -c beonux-recovery -n __fish_use_subcommand -a slots -d 'List the systems and how often each may still start'
+complete -c beonux-recovery -n __fish_use_subcommand -a rollback -d 'Start the system before from now on'
+complete -c beonux-recovery -n __fish_use_subcommand -a snapshots -d 'List the snapshots'
+complete -c beonux-recovery -n __fish_use_subcommand -a install-entry -d 'Write the entry in the start menu'
+complete -c beonux-recovery -n __fish_use_subcommand -a verify -d 'Compare the recovery system with its checksum'
+complete -c beonux-recovery -n __fish_use_subcommand -a chroot -d 'Open the installed system in a shell'
+complete -c beonux-recovery -n __fish_use_subcommand -a repair-boot -d 'Write the start menu and its entry again'
+complete -c beonux-recovery -n __fish_use_subcommand -a check-fs -d 'Look for faults on a disk, and change nothing'
+complete -c beonux-recovery -n __fish_use_subcommand -a version -d 'Show the version'
+complete -c beonux-recovery -l slot -x -d 'The system to start'
+complete -c beonux-recovery -l dir -x -a '(__fish_complete_directories)' -d 'The folder with the snapshots'
+complete -c beonux-recovery -l device -x -a '(__fish_complete_path /dev/)' -d 'The disk'
+complete -c beonux-recovery -l efi -x -a '(__fish_complete_directories)' -d 'The folder of the start partition'
+complete -c beonux-recovery -l root -x -a '(__fish_complete_directories)' -d 'Where the installed system is mounted'
+complete -c beonux-recovery -l dry-run -d 'Say what would be done'
+complete -c beonux-recovery -l help -s h -d 'Show the help'
+complete -c beonux-recovery -l version -s V -d 'Show the version'

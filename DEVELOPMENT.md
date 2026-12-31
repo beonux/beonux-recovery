@@ -10,7 +10,7 @@
 | `make install DESTDIR=…`, `make uninstall DESTDIR=…` | Puts the files where a package has them, and takes them away. `PREFIX` is `/usr` unless you name another | |
 | `make lean` | Checks the proofs about the way back | the Lean that `proofs/lean-toolchain` names |
 
-`.devcontainer/` has all of this but Lean. No test touches the disk, the firmware or the start menu of your computer: programs such as `cryptsetup` are stand-ins, and folders are new ones.
+`.devcontainer/` has all of this but Lean. A job on GitHub builds it from nothing and runs `make test` in it. No test touches the disk, the firmware or the start menu of your computer: programs such as `cryptsetup` are stand-ins, and folders are new ones.
 
 ## Releases
 

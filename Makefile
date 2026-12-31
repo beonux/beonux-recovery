@@ -47,6 +47,9 @@ install:
 	@install -Dm644 efi/beonux-recovery.conf "$(BASE)/share/beonux-recovery/loader-entry.conf"
 	@install -Dm644 man/beonux-recovery.8 "$(BASE)/share/man/man8/beonux-recovery.8"
 	@install -Dm644 -t "$(BASE)/share/licenses/beonux-recovery" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm644 completions/beonux-recovery.bash "$(BASE)/share/bash-completion/completions/beonux-recovery"
+	@install -Dm644 completions/beonux-recovery.fish "$(BASE)/share/fish/vendor_completions.d/beonux-recovery.fish"
+	@install -Dm644 completions/_beonux-recovery "$(BASE)/share/zsh/site-functions/_beonux-recovery"
 	@install -Dm644 mkinitcpio/beonux-recovery.conf "$(DESTDIR)/etc/mkinitcpio.d/beonux-recovery.conf"
 	@install -Dm644 mkinitcpio/hooks/beonux-recovery "$(HOOKS)/hooks/beonux-recovery"
 	@install -Dm644 mkinitcpio/install/beonux-recovery "$(HOOKS)/install/beonux-recovery"
@@ -59,7 +62,10 @@ install:
 
 # Takes away what `make install` has put there, and no file of anybody else.
 uninstall:
-	@rm -f "$(BASE)/bin/beonux-recovery" "$(BASE)/libexec/beonux-recovery/build-recovery-uki.sh" \
+	@rm -f "$(BASE)/share/bash-completion/completions/beonux-recovery" \
+		"$(BASE)/share/fish/vendor_completions.d/beonux-recovery.fish" \
+		"$(BASE)/share/zsh/site-functions/_beonux-recovery" \
+		"$(BASE)/bin/beonux-recovery" "$(BASE)/libexec/beonux-recovery/build-recovery-uki.sh" \
 		"$(BASE)/share/beonux-recovery/loader-entry.conf" "$(BASE)/share/man/man8/beonux-recovery.8" \
 		"$(BASE)/share/licenses/beonux-recovery/MIT.txt" "$(BASE)/share/licenses/beonux-recovery/Apache-2.0.txt" \
 		"$(DESTDIR)/etc/mkinitcpio.d/beonux-recovery.conf" "$(HOOKS)/hooks/beonux-recovery" \
@@ -77,6 +83,7 @@ verify-prefix:
 		$(MAKE) --no-print-directory install DESTDIR="$$stage" && \
 		python3 -I scripts/check_install.py "$$stage" "$(PREFIX)" && \
 		python3 -I scripts/check_manual.py man/beonux-recovery.8 "$$stage$(PREFIX)/bin/beonux-recovery" && \
+		python3 -I scripts/check_completions.py "$$stage$(PREFIX)/bin/beonux-recovery" && \
 		$(MAKE) --no-print-directory uninstall DESTDIR="$$stage" && \
 		{ test -z "$$(find "$$stage" -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }; }
 

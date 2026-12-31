@@ -4,7 +4,13 @@
 
 For people who make a package for a distribution. Nothing is released yet; the addresses below are those that a release will have. [`pkg/arch`](../pkg/arch/PKGBUILD) has a recipe for Arch Linux. Each release trial builds it in a clean Arch Linux, installs it, asks the program for its version and takes it away again.
 
-There is no recipe for Debian, Fedora, Homebrew or Nix, and no container image, on purpose: the program repairs the partitions of Beonux, which is made of Arch packages, and it would find nothing to repair elsewhere.
+There is no recipe for Debian, Fedora, Homebrew or Nix, and no container image, on purpose. Such a package would do harm or nothing:
+
+- The recovery system is built by mkinitcpio, from a hook of pacman. Debian has initramfs-tools and Fedora has dracut, so no recovery system would come of it, and a person would learn that only on the day they need one.
+- `rollback` and `slots` read the two systems that Beonux keeps as `EFI/Linux/beonux-*.efi`. Elsewhere there are none.
+- `repair-boot` writes the start menu of systemd-boot again. On a computer that starts with GRUB this would put another menu before it.
+
+Whoever ports Beonux itself to another base finds what has to change in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## What you take
 
@@ -17,15 +23,7 @@ There is no recipe for Debian, Fedora, Homebrew or Nix, and no container image, 
 
 ## Check where it comes from
 
-The tag is signed with the owner's key. The keys that count are those of [the owner's account on GitHub](https://github.com/sebastienrousseau.keys).
-
-```sh
-git tag -v v0.0.1
-sha256sum -c SHA256SUMS
-gh attestation verify beonux-recovery-0.0.1.tar.gz --repo beonux/beonux-recovery
-```
-
-The last line asks GitHub whether our release workflow built the file.
+The owner's signature, the checksums and the build on GitHub can each be checked: [VERIFYING.md](VERIFYING.md) shows how, and [KEYS.asc](../KEYS.asc) has the keys.
 
 ## Licence
 
@@ -43,12 +41,13 @@ make install DESTDIR=/the/folder/of/your/package
 | `/usr/libexec/beonux-recovery/build-recovery-uki.sh` | Builds the recovery system |
 | `/usr/share/beonux-recovery/loader-entry.conf` | An example of the entry in the start menu |
 | `/usr/share/man/man8/beonux-recovery.8` | The manual page |
+| `/usr/share/bash-completion/completions/`, `/usr/share/fish/vendor_completions.d/`, `/usr/share/zsh/site-functions/` | What each shell offers on Tab |
 | `/usr/share/licenses/beonux-recovery/` | The licences |
 | `/etc/mkinitcpio.d/beonux-recovery.conf` | What goes into the recovery system. A person may change it |
 | `/usr/lib/initcpio/hooks/` and `install/` | The two parts for mkinitcpio |
 | `/usr/share/libalpm/hooks/90-beonux-recovery.hook` | Builds the recovery system again after a new kernel |
 
-The first five follow `PREFIX`. mkinitcpio and pacman look for the last three only where they are, so those stay there and get the prefix written into them. `make verify-install` compares an installation with this list under two prefixes, and looks that `make uninstall` leaves nothing behind.
+The first six rows follow `PREFIX`. mkinitcpio and pacman look for the last three only where they are, so those stay there and get the prefix written into them. `make verify-install` compares an installation with this list under two prefixes, and looks that `make uninstall` leaves nothing behind.
 
 The hook of pacman builds the recovery system as soon as the package is installed, and needs a kernel for that. A distribution that does not want this leaves the hook out.
 

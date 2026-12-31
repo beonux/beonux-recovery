@@ -1,0 +1,29 @@
+#compdef beonux-recovery
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+local -a commands=(
+    'menu:Choose from a list'
+    'status:Show both systems, the recovery entry and the mounts'
+    'slots:List the systems and how often each may still start'
+    'rollback:Start the system before from now on'
+    'snapshots:List the snapshots'
+    'install-entry:Write the entry in the start menu'
+    'verify:Compare the recovery system with its checksum'
+    'chroot:Open the installed system in a shell'
+    'repair-boot:Write the start menu and its entry again'
+    'check-fs:Look for faults on a disk, and change nothing'
+    'version:Show the version'
+)
+_arguments \
+    '--slot[The system to start]:value: ' \
+    '--dir[The folder with the snapshots]:folder:_files -/' \
+    '--device[The disk]:device:_files -W /dev' \
+    '--efi[The folder of the start partition]:folder:_files -/' \
+    '--root[Where the installed system is mounted]:folder:_files -/' \
+    '--dry-run[Say what would be done]' \
+    '--help[Show the help]' \
+    '-h[Show the help]' \
+    '--version[Show the version]' \
+    '-V[Show the version]' \
+    '1:command:{_describe command commands}' \
+    && return 0

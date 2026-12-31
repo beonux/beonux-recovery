@@ -19,6 +19,9 @@ UNDER_PREFIX = {
     "share/licenses/beonux-recovery/Apache-2.0.txt",
     "share/licenses/beonux-recovery/MIT.txt",
     "share/man/man8/beonux-recovery.8",
+    "share/bash-completion/completions/beonux-recovery",
+    "share/fish/vendor_completions.d/beonux-recovery.fish",
+    "share/zsh/site-functions/_beonux-recovery",
 }
 # mkinitcpio and pacman look for these only here.
 FIXED = {
