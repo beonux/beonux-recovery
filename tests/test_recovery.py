@@ -85,11 +85,11 @@ class TestBeonuxRecovery(unittest.TestCase):
 
             res = run_cli("--efi", str(efi), "status")
             self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertIn("Recovery UKI: present", res.stdout)
+            self.assertIn("Recovery system: there", res.stdout)
             self.assertIn("beonux-0.0.1.efi", res.stdout)
-            self.assertIn("blessed", res.stdout)
-            self.assertIn("unblessed (testing)", res.stdout)
-            self.assertIn("failed (0 tries left)", res.stdout)
+            self.assertIn("kept", res.stdout)
+            self.assertIn("on trial", res.stdout)
+            self.assertIn("failed", res.stdout)
             self.assertNotIn("beonux-recovery.efi  ", res.stdout)
 
     def test_rollback_pins_previous_good_slot(self) -> None:
@@ -128,7 +128,7 @@ class TestBeonuxRecovery(unittest.TestCase):
                     (linux_dir / name).write_bytes(b"slot")
                 told = run_cli("--efi", tmp, "--dry-run", "rollback")
                 self.assertEqual(told.returncode, int(wanted is None), told.stderr)
-                self.assertEqual(f"Selecting rollback slot: {wanted}\n" in told.stdout, wanted is not None)
+                self.assertEqual(f"Going back to {wanted}\n" in told.stdout, wanted is not None)
 
     def test_rollback_recovers_single_blessed_slot_when_candidate_exhausted(self) -> None:
         """With 1 blessed slot and 1 exhausted (+0-3) slot, rollback MUST select the blessed slot."""
@@ -152,7 +152,7 @@ class TestBeonuxRecovery(unittest.TestCase):
             (linux_dir / "beonux_0.0.1.efi").unlink()
             empty_res = run_cli("--efi", str(efi), "rollback")
             self.assertNotEqual(empty_res.returncode, 0)
-            self.assertIn("No blessed UKI slot exists", empty_res.stderr)
+            self.assertIn("No version on this disk has passed its trial", empty_res.stderr)
 
     def test_rollback_refuses_unblessed_trial_when_no_blessed_slot_exists(self) -> None:
         """With 1 unblessed trial (+2-0) and 1 exhausted (+0-3) slot, rollback MUST refuse and report no blessed slot."""
@@ -168,7 +168,7 @@ class TestBeonuxRecovery(unittest.TestCase):
 
             res = run_cli("--efi", str(efi), "rollback")
             self.assertNotEqual(res.returncode, 0)
-            self.assertIn("No blessed UKI slot exists", res.stderr)
+            self.assertIn("No version on this disk has passed its trial", res.stderr)
 
             # Adding a genuinely blessed slot allows rollback to select ONLY the blessed slot
             (linux_dir / "beonux_0.0.1.efi").write_bytes(b"slot-blessed")
@@ -188,11 +188,11 @@ class TestBeonuxRecovery(unittest.TestCase):
             slots_res = run_cli("--efi", str(efi), "slots")
             self.assertEqual(slots_res.returncode, 0, slots_res.stderr)
             self.assertIn("beonux_0.0.2+3.efi", slots_res.stdout)
-            self.assertIn("unblessed (testing)", slots_res.stdout)
+            self.assertIn("on trial", slots_res.stdout)
 
             rb_res = run_cli("--efi", str(efi), "rollback")
             self.assertNotEqual(rb_res.returncode, 0)
-            self.assertIn("No blessed UKI slot exists", rb_res.stderr)
+            self.assertIn("No version on this disk has passed its trial", rb_res.stderr)
 
     def test_a_changed_recovery_image_is_refused(self) -> None:
         """Function `test_a_changed_recovery_image_is_refused`."""
@@ -215,12 +215,12 @@ class TestBeonuxRecovery(unittest.TestCase):
 
             ok = run_cli("--efi", str(efi), "verify")
             self.assertEqual(ok.returncode, 0, ok.stderr)
-            self.assertIn("SHA-256 verified", ok.stdout)
+            self.assertIn("The recovery system is whole", ok.stdout)
 
             uki.write_bytes(b"tampered-uki")
             bad = run_cli("--efi", str(efi), "verify")
             self.assertNotEqual(bad.returncode, 0)
-            self.assertIn("SHA-256 mismatch", bad.stderr)
+            self.assertIn("The recovery system is damaged or changed", bad.stderr)
 
     def test_every_snapshot_is_listed(self) -> None:
         """Function `test_every_snapshot_is_listed`."""

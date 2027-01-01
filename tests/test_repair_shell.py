@@ -9,12 +9,14 @@ from pathlib import Path
 CLI = Path(__file__).resolve().parent.parent / "bin" / "beonux-recovery"
 # An installed Beonux has one Btrfs volume without parts, so asking for a part fails as it does on a real disk.
 MOUNT = '''case "$*" in
+  *"$DAMAGED"*) exit 32 ;;
   *subvol=*) echo "mount: fsconfig() failed: No such file or directory" >&2; exit 32 ;;
   *"$DISK "*) mkdir -p "$TARGET/$FOLDER" ;;
 esac'''
 
 LOCK = '''case "$1" in
   isLuks) exit "$PLAIN" ;;
+  open) exit "$REFUSED" ;;
   close) exit "$STUCK" ;;
 esac'''
 
@@ -38,7 +40,7 @@ class TestRepairShell(unittest.TestCase):
         said, target = self.root / "said", self.root / "target"
         said.unlink(missing_ok=True)
         names = {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "SAID": str(said), "TARGET": str(target), "FOLDER": folder,
-                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": ""} | more
+                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "REFUSED": "0", "DAMAGED": "no disk"} | more
         done = subprocess.run(["bash", str(CLI), "--root", str(target), *options, "chroot", "--device", disk],
                               capture_output=True, text=True, env=os.environ | names, check=False)
         asked = said.read_text().replace(str(target), "TARGET").splitlines() if said.exists() else []
@@ -71,6 +73,18 @@ class TestRepairShell(unittest.TestCase):
     def test_a_disk_that_stays_open_is_told(self) -> None:
         """Another program may still use it. The person has to know."""
         self.assertIn("The disk is still unlocked. Restart the computer", self.shell(locked=True, STUCK="5")[1])
+
+    def test_a_wrong_passphrase_says_what_to_do(self) -> None:
+        """Nothing is mounted then."""
+        code, said, asked = self.shell(locked=True, REFUSED="2")
+        self.assertEqual((code, asked), (1, ["cryptsetup open /dev/disk3 beonux-recovery-root"]))
+        self.assertIn("The disk is still locked. Try again, with your passphrase or your recovery key.", said)
+
+    def test_a_damaged_disk_says_what_to_do_and_is_locked_again(self) -> None:
+        """The check of the disk is the next step."""
+        code, said, asked = self.shell(locked=True, DAMAGED="-o noatime")
+        self.assertEqual((code, asked[-1]), (1, "cryptsetup close beonux-recovery-root"))
+        self.assertIn("The disk could not be opened. Check it with beonux-recovery check-fs", said)
 
     def test_a_disk_without_beonux_is_refused_and_closed(self) -> None:
         """A backup disk may be a Btrfs volume too."""

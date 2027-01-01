@@ -6,12 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ### Highlights
 
-* **Back to a system that worked**: one command starts the version before, and it says first what it would do.
+* **Back to a system that worked**: one command chooses the version before for the next start, and it says first what it would do.
 * **Opens an encrypted Beonux**: started from a USB key, it unlocks the installed system with your password, so that you can repair it.
 * **A rule that is proved**: which version to go back to is decided by a rule that Lean has checked.
 
 ### Changes
 
+- The menu and every message say in plain words what happened and what to do next. They spoke of slots, UKIs and blessing.
+- A full start partition, or a power cut in the middle, leaves the old start menu whole. Going back could write half a file, and then said nothing.
+- A wrong passphrase and a disk that cannot be opened name the next step. The program ended with the words of `cryptsetup` and `mount`.
 - A key typed before the menu asks is no answer to it. A 2 typed while the start program was refreshed went back to another system.
 - The code of conduct names an address for a private report.
 - It has one name everywhere, also in the menu at the start: Beonux Recovery.
@@ -30,7 +33,6 @@ All notable changes to this project will be documented in this file.
 - `rollback` tells the firmware too. After an update that was tried, its choice counted more than the file that was written, and
   the version that failed started again.
 - Remove the copied Lean proofs. They described no code of this repository; the rules for updates are proven in beonux-decisions.
-- Initial `v0.0.1` release.
 - Open the repair shell on a real Beonux. It asked for four volumes that Beonux does not have, and never opened the system folder. It now closes the disk again too, and refuses a disk without Beonux.
 - Add no entry to the start menu for a recovery system that is not on the disk.
 - Follow standards v0.0.27. Diagrams say what they show, in light and dark, and a check keeps them so.

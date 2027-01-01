@@ -39,8 +39,8 @@ class TestChoices(unittest.TestCase):
     def test_a_choice_that_fails_leaves_the_menu_open(self) -> None:
         """Nothing to go back to, nothing to verify, and a shell that ends with an error."""
         said = self.said("menu", typed="2\n5\n6\nexit 3\n9\n1\n3\nq\n", BEONUX_SNAPSHOTS=str(self.root / "none"))
-        for words in ("No blessed UKI slot", "Recovery UKI not found", "Invalid option: 9", "Recovery UKI: not installed",
-                      "No snapshot directory", "No Beonux A/B UKI entries"):
+        for words in ("No version on this disk has passed its trial", "There is no recovery system on this disk", "Type a number from 1 to 6, or q.", "Recovery system: not on this disk",
+                      "There are no snapshots", "No version of Beonux was found"):
             self.assertIn(words, said)
         self.assertEqual(said.count("=== Beonux Recovery"), 7)
 
@@ -60,7 +60,7 @@ class TestChoices(unittest.TestCase):
             while not log.exists():
                 time.sleep(0.01)
             os.write(ours, b"2\n")
-            self.assertIn("Start program refreshed.", self.until_asked(ours))
+            self.assertIn("The start menu is in order.", self.until_asked(ours))
             os.write(ours, b"q\n")
             self.assertEqual(menu.wait(10), 0)
         self.assertFalse((self.efi / "loader/loader.conf").exists())
@@ -68,13 +68,13 @@ class TestChoices(unittest.TestCase):
     def until_asked(self, screen: int) -> str:
         """What comes on the screen until the menu asks."""
         shown = b""
-        while b"Select action" not in shown:
+        while b"Type a number, or q" not in shown:
             shown += os.read(screen, 4096)
         return shown.decode()
 
     def test_the_menu_ends_when_nobody_can_type(self) -> None:
         """A closed terminal is no error."""
-        self.assertEqual(self.said("menu").count("6) Drop to emergency shell"), 1)
+        self.assertEqual(self.said("menu").count("6) Open a command line"), 1)
 
     def test_the_menu_keeps_a_trial_run_a_trial_run(self) -> None:
         """What was asked for at the start counts for every choice."""
@@ -89,8 +89,8 @@ class TestChoices(unittest.TestCase):
     def test_a_refused_way_back_changes_nothing(self) -> None:
         """One system alone has nothing to go back to, and a name that is not there is refused."""
         self.systems("beonux-0.0.1.efi")
-        self.assertIn("Only 1 blessed UKI slot", self.said("rollback", code=1))
-        self.assertIn("Target UKI slot not found", self.said("rollback", "--slot", "beonux-9.efi", code=1))
+        self.assertIn("This disk has one version only", self.said("rollback", code=1))
+        self.assertIn("This version is not on the disk", self.said("rollback", "--slot", "beonux-9.efi", code=1))
         self.assertFalse((self.efi / "loader").exists())
 
     def test_a_named_system_becomes_the_first_one(self) -> None:
@@ -108,20 +108,37 @@ class TestChoices(unittest.TestCase):
         log = self.root / "log"
         system = {"BEONUX_EFIVARS": str(kept.parent), "LOG": str(log)}
         works = folder_of(self.root / "works", bootctl='echo "$*" >> "$LOG"')
-        self.assertIn("Rollback configured", self.said("rollback", PATH=works, **system))
+        self.assertIn("Done. The next start uses", self.said("rollback", PATH=works, **system))
         self.assertEqual(log.read_text(encoding="utf-8"), f"--esp-path={self.efi} set-default beonux-0.0.1.efi\n")
         fails = folder_of(self.root / "fails", bootctl="exit 1")
         said = self.said("rollback", code=1, PATH=fails, **system)
         self.assertIn("still starts the version it started before", said)
-        self.assertNotIn("Rollback configured", said)
+        self.assertNotIn("Done. The next start uses", said)
+
+    def test_a_start_menu_that_cannot_be_written_stays_as_it_was(self) -> None:
+        """A full start partition, or a power cut in the middle, must not leave half a file."""
+        self.systems("beonux_0.0.1.efi", "beonux_0.0.2.efi")
+        menu = self.efi / "loader/loader.conf"
+        menu.parent.mkdir(parents=True)
+        menu.write_text("timeout 3\ndefault beonux_0.0.2.efi\n", encoding="utf-8")
+        for name in ("sync", "mv", "grep"):
+            with self.subTest(fails=name):
+                fails = folder_of(self.root / name, **{name: 'echo "raw words" >&2; exit 2'})
+                said = self.said("rollback", code=1, PATH=fails)
+                self.assertIn("The start menu could not be written, and stays as it was.", said)
+                self.assertNotIn("raw words", said)
+                self.assertEqual(menu.read_text(encoding="utf-8"), "timeout 3\ndefault beonux_0.0.2.efi\n")
+                self.assertEqual([path.name for path in menu.parent.iterdir()], ["loader.conf"])
+        self.said("rollback")
+        self.assertEqual(menu.read_text(encoding="utf-8"), "timeout 3\ndefault beonux_0.0.1.efi\n")
 
     def test_the_start_program_is_refreshed_with_its_own_tool(self) -> None:
         """The start menu gets its entry afterwards, and the status shows it."""
         self.systems("beonux-recovery.efi")
         programs = folder_of(self.root / "bin", bootctl='echo "$*" >> "$LOG"')
-        self.assertIn("Start program refreshed.", self.said("repair-boot", PATH=programs, LOG=str(self.root / "log")))
+        self.assertIn("The start menu is in order.", self.said("repair-boot", PATH=programs, LOG=str(self.root / "log")))
         self.assertEqual((self.root / "log").read_text(encoding="utf-8"), f"--esp-path={self.efi} update\n")
-        self.assertIn("Recovery loader entry: present", self.said("status"))
+        self.assertIn("Its line in the start menu: there", self.said("status"))
 
     def test_a_disk_is_checked_without_a_change(self) -> None:
         """Only the reading check of Btrfs runs, and without Btrfs the program says so."""
@@ -129,7 +146,7 @@ class TestChoices(unittest.TestCase):
         with_tool = folder_of(self.root / "with", btrfs='echo "btrfs $*"')
         self.assertIn("btrfs check --readonly /dev/disk3", self.said("check-fs", "--device", "/dev/disk3", PATH=with_tool))
         without = folder_of(self.root / "without", alone=True)
-        self.assertIn("btrfs-progs not installed", self.said("check-fs", "--device", "/dev/disk3", code=1, PATH=without))
+        self.assertIn("The program btrfs is missing", self.said("check-fs", "--device", "/dev/disk3", code=1, PATH=without))
 
     def test_words_that_it_does_not_know_are_refused(self) -> None:
         """A second command and an unknown one."""

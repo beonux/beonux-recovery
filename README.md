@@ -138,7 +138,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Going back | Sees which system has passed its trial, which one is being tried and which one failed, and starts the last one that passed | Verified in unit tests |
 | Recovery UKI build | Packages `btrfs`, `cryptsetup`, `erofs`, `dm_verity`, `hid_apple`, and `apple_bce` with zstd level 19 | Verified via dry-run & syntax checks |
 | Integrity check | Writes and verifies `beonux-recovery.sha256` alongside `/efi/EFI/Linux/beonux-recovery.efi` | Verified in unit tests |
-| Repair shell | Unlocks the disk, opens the installed Beonux and gives it the devices of the running system | Tested with stand-ins for the disk programs, not yet on a real disk |
+| Repair shell | Unlocks the disk, opens the installed Beonux and gives it the devices of the running system | Tested on an encrypted disk in a virtual machine, not yet on a real computer |
 | Pacman automation | Refreshes the recovery UKI automatically via `90-beonux-recovery.hook` on kernel updates | In the package |
 
 ---
@@ -176,7 +176,7 @@ The image of Beonux 0.0.1 does not contain this file yet. Start from the USB key
 
 ### Safe A/B rollback
 
-`beonux-recovery slots` reads `systemd-boot` boot-counting suffixes (`+3-0`, `+0-3`) so you can see immediately which UKI is blessed, testing, or failed. `beonux-recovery rollback` pins the previous known-good UKI in `loader.conf` without touching your files.
+`beonux-recovery slots` reads `systemd-boot` boot-counting suffixes (`+3-0`, `+0-3`) so you can see immediately which version is kept, on trial, or failed. `beonux-recovery rollback` pins the previous known-good UKI in `loader.conf` without touching your files.
 
 ### Hardware-ready initramfs including Apple T2
 

@@ -38,9 +38,9 @@ The first shows what is on the disk, the second what would happen, the third doe
 
 | State | What it means |
 | :--- | :--- |
-| blessed | It started well before |
-| unblessed (testing) | A new version on its first starts |
-| failed (0 tries left) | It did not start well, and is not tried again |
+| kept | It started well before |
+| on trial | A new version on its first starts |
+| failed | It did not start well, and is not tried again |
 
 ## Look into the installed system
 
@@ -62,9 +62,12 @@ It asks for your passphrase or your recovery key if the disk has a lock. Your fi
 
 | What you see | What helps |
 | :--- | :--- |
-| "No Beonux A/B UKI entries found" | The start partition is not where the program looks. Mount it and name it with `--efi` |
-| "No blessed UKI slot exists for rollback" | No version has passed its trial yet. Name one with `--slot`, or install again from the USB key |
-| "Only 1 blessed UKI slot exists" | There is nothing to go back to |
+| "No version of Beonux was found" | The start partition is not where the program looks. Mount it and name it with `--efi` |
+| "No version on this disk has passed its trial" | No version has passed its trial yet. Name one with `--slot`, or install again from the USB key |
+| "This disk has one version only" | There is nothing to go back to |
+| "The start menu could not be written" | The start partition is full or may only be read. The old start menu is still there |
+| "The disk is still locked" | The passphrase was not right. Try again, or use your recovery key |
+| "The disk could not be opened" | Look for faults with `check-fs` |
 | "The computer still starts the version it started before" | The firmware did not take the choice. Choose the version in the start menu |
 | "The disk is still unlocked" | Something still uses it. Restart the computer to lock it |
 

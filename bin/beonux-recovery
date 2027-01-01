@@ -70,18 +70,18 @@ cmd_slots() {
     local entries
     entries="$(list_uki_entries)"
     if [ -z "$entries" ]; then
-        log "No Beonux A/B UKI entries found under ${linux_dir}"
+        log "No version of Beonux was found in ${linux_dir}. Mount the start partition, and name it with --efi."
         return 0
     fi
-    printf '%-52s %s\n' "UKI ENTRY" "STATE"
-    printf '%-52s %s\n' "---------" "-----"
+    printf '%-52s %s\n' "VERSION" "STATE"
+    printf '%-52s %s\n' "-------" "-----"
     while IFS= read -r entry; do
         [ -z "$entry" ] && continue
-        local state="blessed"
+        local state="kept"
         if [[ "$entry" =~ \+0(-[0-9]+)?\.efi$ ]]; then
-            state="failed (0 tries left)"
+            state="failed"
         elif [[ "$entry" =~ \+[1-9][0-9]*(-[0-9]+)?\.efi$ ]]; then
-            state="unblessed (testing)"
+            state="on trial"
         fi
         printf '%-52s %s\n' "$entry" "$state"
     done <<< "$entries"
@@ -91,14 +91,14 @@ cmd_status() {
     log "Beonux Recovery v${VERSION}"
     log "EFI directory: ${EFI_DIR}"
     if [ -f "${EFI_DIR}/EFI/Linux/beonux-recovery.efi" ]; then
-        log "Recovery UKI: present (${EFI_DIR}/EFI/Linux/beonux-recovery.efi)"
+        log "Recovery system: there (${EFI_DIR}/EFI/Linux/beonux-recovery.efi)"
     else
-        log "Recovery UKI: not installed"
+        log "Recovery system: not on this disk"
     fi
     if [ -f "${EFI_DIR}/loader/entries/beonux-recovery.conf" ]; then
-        log "Recovery loader entry: present"
+        log "Its line in the start menu: there"
     else
-        log "Recovery loader entry: missing"
+        log "Its line in the start menu: missing"
     fi
     cmd_slots
 }
@@ -107,8 +107,21 @@ cmd_status() {
 tell_firmware() {
     local kept="${BEONUX_EFIVARS:-/sys/firmware/efi/efivars}/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
     [ -e "$kept" ] || return 0
-    bootctl --esp-path="$EFI_DIR" set-default "$1" ||
+    bootctl --esp-path="$EFI_DIR" set-default "$1" 2>/dev/null ||
         die "The computer still starts the version it started before. Choose ${1} in the start menu instead."
+}
+
+# The whole new file is on the disk before it takes the place of the old one, so that a full disk or a
+# power cut leaves the old one. grep ends with 1 when no line is left, and that is no fault.
+write_default() {
+    local chosen="$1" file="$2"
+    mkdir -p "$(dirname "$file")" || return 1
+    if [ -f "$file" ]; then
+        grep -v '^default ' "$file" > "${file}.tmp" || [ "$?" -eq 1 ] || return 1
+    else
+        printf 'timeout 3\nconsole-mode max\neditor no\n' > "${file}.tmp" || return 1
+    fi
+    printf 'default %s\n' "$chosen" >> "${file}.tmp" && sync "${file}.tmp" && mv "${file}.tmp" "$file"
 }
 
 cmd_rollback() {
@@ -130,12 +143,12 @@ cmd_rollback() {
         done < <(list_uki_entries)
 
         if [ "${#blessed[@]}" -eq 0 ]; then
-            die "No blessed UKI slot exists for rollback (unblessed_trial=${#trial[@]}, exhausted=${#failed[@]}). Pass --slot <file> to override explicitly."
+            die "No version on this disk has passed its trial (on trial: ${#trial[@]}, failed: ${#failed[@]}). Name one with --slot, or install Beonux again from the USB key."
         elif [ "${#blessed[@]}" -eq 1 ]; then
             if [ "${#failed[@]}" -ge 1 ] || [ "${#trial[@]}" -ge 1 ]; then
                 chosen="${blessed[0]}"
             else
-                die "Only 1 blessed UKI slot exists and no failed or trial slot to roll back from."
+                die "This disk has one version only, so there is nothing to go back to."
             fi
         else
             chosen="${blessed[$((${#blessed[@]} - 2))]}"
@@ -145,30 +158,26 @@ cmd_rollback() {
     # This name goes into a settings file, so it is a name and neither a path nor two lines.
     [[ "$chosen" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.efi$ ]] || die "This is not the name of a system: ${chosen}"
     if [ ! -f "${EFI_DIR}/EFI/Linux/${chosen}" ]; then
-        die "Target UKI slot not found: ${EFI_DIR}/EFI/Linux/${chosen}"
+        die "This version is not on the disk: ${chosen}. To see those that are, run beonux-recovery slots."
     fi
 
-    log "Selecting rollback slot: ${chosen}"
+    log "Going back to ${chosen}"
     if [ "$DRY_RUN" = "1" ]; then
         printf '[dry-run] write default %s -> %s\n' "$chosen" "$loader_conf"
         return 0
     fi
-    mkdir -p "${EFI_DIR}/loader"
-    if [ -f "$loader_conf" ]; then
-        grep -v '^default ' "$loader_conf" > "${loader_conf}.tmp" || true
-        printf 'default %s\n' "$chosen" >> "${loader_conf}.tmp"
-        mv "${loader_conf}.tmp" "$loader_conf"
-    else
-        printf 'timeout 3\nconsole-mode max\neditor no\ndefault %s\n' "$chosen" > "$loader_conf"
-    fi
+    write_default "$chosen" "$loader_conf" 2>/dev/null || {
+        rm -f "${loader_conf}.tmp"
+        die "The start menu could not be written, and stays as it was. See whether ${EFI_DIR} is full or may only be read."
+    }
     tell_firmware "$chosen"
-    log "Rollback configured: default=${chosen} in ${loader_conf}"
+    log "Done. The next start uses ${chosen}."
 }
 
 cmd_snapshots() {
     local snap_dir="${1:-${BEONUX_SNAPSHOTS:-/.snapshots}}"
     if [ ! -d "$snap_dir" ]; then
-        log "No snapshot directory found at ${snap_dir}"
+        log "There are no snapshots in ${snap_dir}."
         return 0
     fi
     printf '%-10s %s\n' "SNAPSHOT" "PATH"
@@ -198,22 +207,22 @@ version 0.0.1
 efi     /EFI/Linux/beonux-recovery.efi
 options rd.beonux.recovery=1 systemd.unit=rescue.target
 EOF
-    log "Installed recovery boot entry: ${entry_file}"
+    log "The start menu has a line for the recovery system: ${entry_file}"
 }
 
 cmd_verify() {
     local uki="${EFI_DIR}/EFI/Linux/beonux-recovery.efi"
     local sums="${EFI_DIR}/EFI/Linux/beonux-recovery.sha256"
-    [ -f "$uki" ] || die "Recovery UKI not found: ${uki}"
-    [ -f "$sums" ] || die "Recovery checksum file not found: ${sums}"
+    [ -f "$uki" ] || die "There is no recovery system on this disk: ${uki}"
+    [ -f "$sums" ] || die "The checksum of the recovery system is missing, so it cannot be checked: ${sums}"
 
     local expected actual
     expected="$(awk '{print tolower($1); exit}' "$sums")"
     actual="$(sha256sum "$uki" | awk '{print tolower($1)}')"
     if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-        die "SHA-256 mismatch for ${uki}: expected=${expected} actual=${actual}"
+        die "The recovery system is damaged or changed, so do not start it. Its SHA-256 is ${actual}, and ${expected} was expected."
     fi
-    log "SHA-256 verified for ${uki} (${actual:0:16}...)"
+    log "The recovery system is whole (SHA-256 ${actual:0:16}...)."
 }
 
 cmd_repair_boot() {
@@ -221,7 +230,7 @@ cmd_repair_boot() {
         run_cmd bootctl --esp-path="$EFI_DIR" update || true
     fi
     cmd_install_entry
-    log "Start program refreshed."
+    log "The start menu is in order."
 }
 
 cmd_check_fs() {
@@ -230,7 +239,7 @@ cmd_check_fs() {
     if command -v btrfs >/dev/null 2>&1; then
         run_cmd btrfs check --readonly "$dev"
     else
-        die "btrfs-progs not installed"
+        die "The program btrfs is missing, so the disk cannot be checked. Start the USB key, and try again there."
     fi
 }
 
@@ -249,14 +258,16 @@ cmd_chroot() {
     if command -v cryptsetup >/dev/null 2>&1 && cryptsetup isLuks "$dev" 2>/dev/null; then
         target_dev="/dev/mapper/beonux-recovery-root"
         log "This disk is locked. Type your passphrase or your recovery key."
-        run_cmd cryptsetup open "$dev" "$(basename "$target_dev")"
+        run_cmd cryptsetup open "$dev" "$(basename "$target_dev")" ||
+            die "The disk is still locked. Try again, with your passphrase or your recovery key."
     fi
     # shellcheck disable=SC2064 # both names are needed as they are now
     trap "close_target '$dev' '$target_dev'" EXIT
     trap 'exit 130' INT TERM HUP
 
     run_cmd mkdir -p "$TARGET_ROOT"
-    run_cmd mount -o noatime "$target_dev" "$TARGET_ROOT"
+    run_cmd mount -o noatime "$target_dev" "$TARGET_ROOT" ||
+        die "The disk could not be opened. Check it with beonux-recovery check-fs --device ${target_dev}."
     [ "$DRY_RUN" = "1" ] || [ -d "${TARGET_ROOT}/usr" ] || die "No Beonux on ${dev}: it has no folder for the system"
     # The system has a partition of its own, and it may be the one that is damaged. So this running Beonux lends its own.
     run_cmd mount -o bind,ro /usr "${TARGET_ROOT}/usr"
@@ -282,15 +293,15 @@ forget_early_keys() {
 cmd_menu() {
     while :; do
         printf '\n=== Beonux Recovery (v%s) ===\n' "$VERSION"
-        printf '  1) System & A/B slot status\n'
-        printf '  2) Roll back to previous A/B slot\n'
-        printf '  3) List Btrfs snapshots\n'
-        printf '  4) Refresh bootloader & recovery entry\n'
-        printf '  5) Verify recovery UKI SHA-256\n'
-        printf '  6) Drop to emergency shell\n'
+        printf '  1) Show the versions on this disk\n'
+        printf '  2) Go back to the version before\n'
+        printf '  3) Show the snapshots of your files\n'
+        printf '  4) Repair the start menu\n'
+        printf '  5) Check the recovery system\n'
+        printf '  6) Open a command line\n'
         printf '  q) Quit\n'
         forget_early_keys
-        read -r -p "Select action [1-6, q]: " action || break
+        read -r -p "Type a number, or q to quit: " action || break
         case "$action" in
             1) choice status ;;
             2) choice rollback ;;
@@ -299,7 +310,7 @@ cmd_menu() {
             5) choice verify ;;
             6) /bin/bash || true ;;
             q|Q) break ;;
-            *) echo "Invalid option: $action" ;;
+            *) echo "Type a number from 1 to 6, or q." ;;
         esac
     done
 }
