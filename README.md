@@ -60,7 +60,7 @@
 
 ## Install
 
-The image of Beonux contains `beonux-recovery`. Nothing is released apart from it yet. To install it yourself on a system with mkinitcpio and systemd-boot:
+The image of Beonux contains `beonux-recovery`. [Releases](https://github.com/beonux/beonux-recovery/releases) holds the files of each version, once there is one. To install it yourself on a system with mkinitcpio and systemd-boot:
 
 ```sh
 git clone https://github.com/beonux/beonux-recovery.git
