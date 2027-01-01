@@ -48,7 +48,7 @@ The first shows what is on the disk, the second what would happen, the third doe
 sudo beonux-recovery chroot --device /dev/nvme0n1p3
 ```
 
-It asks for your passphrase or your recovery key if the disk has a lock. Your files are then in `/mnt/beonux-target`. The shell is that of the installed system, with the programs of the running one. Type `exit` to leave, and everything is closed again.
+It asks for your passphrase or your recovery key if the disk has a lock. Type the key in small letters and with its dashes. Your files are then in `/mnt/beonux-target`. The shell is that of the installed system, with the programs of the running one. Type `exit` to leave, and everything is closed again.
 
 ## Check the disk
 
@@ -66,7 +66,7 @@ It asks for your passphrase or your recovery key if the disk has a lock. Your fi
 | "No version on this disk has passed its trial" | No version has passed its trial yet. Name one with `--slot`, or install again from the USB stick |
 | "This disk has one version only" | There is nothing to go back to |
 | "The start menu could not be written" | The start partition is full or may only be read. The old start menu is still there |
-| "The disk is still locked" | The passphrase was not right. Try again, or use your recovery key |
+| "The disk is still locked" | The passphrase was not right. Try again, or use your recovery key, in small letters and with its dashes |
 | "The disk could not be opened" | Look for faults with `check-fs` |
 | "The computer still starts the version it started before" | The firmware did not take the choice. Choose the version in the start menu |
 | "The disk is still unlocked" | Something still uses it. Restart the computer to lock it |
