@@ -6,7 +6,6 @@ All notable changes to this project will be documented in this file.
 
 ### Highlights
 
-* **Back to a system that worked**: one command chooses the version before for the next start, and it says first what it would do.
 * **Opens an encrypted Beonux**: started from a USB stick, it unlocks the installed system with your passphrase, so that you can repair it.
 * **A rule that is proved**: which version to go back to is decided by a rule that Lean has checked.
 

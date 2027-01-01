@@ -7,7 +7,7 @@
 <h1 align="center">beonux-recovery</h1>
 
 <p align="center">
-  Go back to the version of Beonux that worked, or repair the disk, from a USB stick. Starting without one comes later.
+  Repair a computer with Beonux from a USB stick. Starting without one comes later.
 </p>
 
 <p align="center">
@@ -135,7 +135,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Going back | Sees which system has passed its trial, which one is being tried and which one failed, and starts the last one that passed | Verified in unit tests |
+| Versions | Shows which version is kept, on trial, or failed | Verified in unit tests |
 | Recovery UKI build | Packages `btrfs`, `cryptsetup`, `erofs`, `dm_verity`, `hid_apple`, and `apple_bce` with zstd level 19 | Verified via dry-run & syntax checks |
 | Integrity check | Writes and verifies `beonux-recovery.sha256` alongside `/efi/EFI/Linux/beonux-recovery.efi` | Verified in unit tests |
 | Repair shell | Unlocks the disk, opens the installed Beonux and gives it the devices of the running system | Tested on an encrypted disk in a virtual machine, not yet on a real computer |
