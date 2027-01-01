@@ -116,6 +116,10 @@ tell_firmware() {
 write_default() {
     local chosen="$1" file="$2"
     mkdir -p "$(dirname "$file")" || return 1
+    # Another one that writes at this moment uses the same name for its new file. This one waits for it.
+    if command -v flock >/dev/null 2>&1; then
+        exec 9<"$EFI_DIR" && flock -w 10 9 || return 1
+    fi
     if [ -f "$file" ]; then
         grep -v '^default ' "$file" > "${file}.tmp" || [ "$?" -eq 1 ] || return 1
     else

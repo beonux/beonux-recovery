@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """What a person can choose, and what the program says when a choice cannot be done."""
+import fcntl
 import os
 import subprocess
 import tempfile
@@ -7,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from stand_ins import NO_FIRMWARE, folder_of, run
+from stand_ins import CLI, NO_FIRMWARE, folder_of, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -131,6 +132,23 @@ class TestChoices(unittest.TestCase):
                 self.assertEqual([path.name for path in menu.parent.iterdir()], ["loader.conf"])
         self.said("rollback")
         self.assertEqual(menu.read_text(encoding="utf-8"), "timeout 3\ndefault beonux_0.0.1.efi\n")
+
+    def test_two_at_once_write_one_after_the_other(self) -> None:
+        """They use the same name for the new file, and one would take it from the other."""
+        self.systems("beonux_0.0.1.efi", "beonux_0.0.2.efi")
+        menu = self.efi / "loader/loader.conf"
+        first = os.open(self.efi, os.O_RDONLY)
+        self.addCleanup(os.close, first)
+        fcntl.flock(first, fcntl.LOCK_EX)
+        words = ["bash", str(CLI), "--efi", str(self.efi), "rollback"]
+        with subprocess.Popen(words, env=os.environ | NO_FIRMWARE, stdout=subprocess.PIPE, text=True) as second:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                second.wait(0.5)
+            self.assertFalse(menu.exists())
+            fcntl.flock(first, fcntl.LOCK_UN)
+            said, _ = second.communicate(timeout=20)
+        self.assertIn("Done. The next start uses beonux_0.0.1.efi.", said)
+        self.assertIn("default beonux_0.0.1.efi\n", menu.read_text(encoding="utf-8"))
 
     def test_the_start_program_is_refreshed_with_its_own_tool(self) -> None:
         """The start menu gets its entry afterwards, and the status shows it."""
