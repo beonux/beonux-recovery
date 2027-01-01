@@ -48,7 +48,9 @@ The first shows what is on the disk, the second what would happen, the third doe
 sudo beonux-recovery chroot --device /dev/nvme0n1p3
 ```
 
-It asks for your passphrase or your recovery key if the disk has a lock. Type the key in small letters and with its dashes. Your files are then in `/mnt/beonux-target`. The shell is that of the installed system, with the programs of the running one. Type `exit` to leave, and everything is closed again.
+It asks for your passphrase or your recovery key if the disk has a lock. Type the key in small letters and with its dashes. Your files are then in `/mnt/beonux-target`.
+
+The shell is that of the installed system, with the programs of the running one. Type `exit` to leave, and everything is closed again.
 
 ## Check the disk
 
