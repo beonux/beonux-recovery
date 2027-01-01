@@ -147,7 +147,7 @@ cmd_rollback() {
         done < <(list_uki_entries)
 
         if [ "${#blessed[@]}" -eq 0 ]; then
-            die "No version on this disk has passed its trial (on trial: ${#trial[@]}, failed: ${#failed[@]}). Name one with --slot, or install Beonux again from the USB key."
+            die "No version on this disk has passed its trial (on trial: ${#trial[@]}, failed: ${#failed[@]}). Name one with --slot, or install Beonux again from the USB stick."
         elif [ "${#blessed[@]}" -eq 1 ]; then
             if [ "${#failed[@]}" -ge 1 ] || [ "${#trial[@]}" -ge 1 ]; then
                 chosen="${blessed[0]}"
@@ -243,7 +243,7 @@ cmd_check_fs() {
     if command -v btrfs >/dev/null 2>&1; then
         run_cmd btrfs check --readonly "$dev"
     else
-        die "The program btrfs is missing, so the disk cannot be checked. Start the USB key, and try again there."
+        die "The program btrfs is missing, so the disk cannot be checked. Start the USB stick, and try again there."
     fi
 }
 

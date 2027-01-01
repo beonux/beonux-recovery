@@ -7,7 +7,7 @@
 <h1 align="center">beonux-recovery</h1>
 
 <p align="center">
-  Go back to the version of Beonux that worked, or repair the disk, from a USB key. Starting without one comes later.
+  Go back to the version of Beonux that worked, or repair the disk, from a USB stick. Starting without one comes later.
 </p>
 
 <p align="center">
@@ -149,7 +149,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | :--- | :---: | :---: | :---: |
 | `beonux-recovery` | On-disk EFI System Partition | A/B EROFS UKI slots + the Btrfs volume with your files | Yes |
 | `cachyos-recovery` | On-disk EFI System Partition | Mutable Btrfs root + Snapper snapshots | Yes |
-| Beonux on a USB key | External USB flash drive | Bare-metal reinstall or wiped EFI partition | Yes, unless you install again |
+| Beonux on a USB stick | External USB flash drive | Bare-metal reinstall or wiped EFI partition | Yes, unless you install again |
 
 See [the comparison](docs/COMPARISON.md) for trade-offs and design notes.
 
@@ -170,7 +170,7 @@ Not measured yet: the size of the recovery system, and how long it takes to star
 
 ### Boot recovery without a USB stick (not in the image yet)
 
-The image of Beonux 0.0.1 does not contain this file yet. Start from the USB key instead, and run `beonux-recovery` there.
+The image of Beonux 0.0.1 does not contain this file yet. Start from the USB stick instead, and run `beonux-recovery` there.
 
 `build-recovery-uki.sh` writes one file that starts by itself, `/efi/EFI/Linux/beonux-recovery.efi`, and its entry `/efi/loader/entries/beonux-recovery.conf`. Even when no version of Beonux starts, you can choose **Beonux Recovery** in the menu at the start.
 
@@ -217,7 +217,7 @@ beonux-recovery --dry-run chroot --device /dev/nvme0n1p3
 
 ## When not to use beonux-recovery
 
-Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, start Beonux from a USB key instead, as the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) shows.
+Do not rely on `beonux-recovery` if the EFI System Partition itself has been formatted or physically damaged. In that scenario, start Beonux from a USB stick instead, as the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) shows.
 
 ---
 

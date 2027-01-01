@@ -2,7 +2,7 @@
 
 `beonux-recovery` adapts the on-disk EFI recovery pattern pioneered by [CachyOS Recovery](https://github.com/CachyOS/cachyos-recovery) to the A/B verified EROFS + Btrfs storage layout.
 
-| Capability | `beonux-recovery` | `cachyos-recovery` | Beonux on a USB key |
+| Capability | `beonux-recovery` | `cachyos-recovery` | Beonux on a USB stick |
 | :--- | :--- | :--- | :--- |
 | Requires external USB media | No (stored in `/efi`) | No (stored in `/efi`) | Yes |
 | A/B UKI boot-count inspection & rollback | Built in (`slots`, `rollback`) | Snapshot-focused | Manual |
@@ -16,4 +16,4 @@
 
 - **Use `beonux-recovery`** for fast, offline recovery on the machine itself when a kernel, initramfs, or bootloader entry needs repair.
 - **Use [beonux-upgrade](https://github.com/beonux/beonux-upgrade)** for normal atomic A/B OS upgrades and manifest verification.
-- **Use [Beonux on a USB key](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md)** when reinstalling from scratch or recovering a machine whose EFI System Partition has been destroyed.
+- **Use [Beonux on a USB stick](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md)** when reinstalling from scratch or recovering a machine whose EFI System Partition has been destroyed.

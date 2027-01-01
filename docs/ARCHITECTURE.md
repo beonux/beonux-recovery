@@ -10,7 +10,7 @@ One Bash program, `bin/beonux-recovery`, and what puts it into a small system of
 | `pacman/` | Builds it again after a new kernel |
 | `efi/` | The entry in the start menu |
 
-The image of Beonux 0.0.1 has the program and not the recovery system. Until it does, start from a USB key and run the program there.
+The image of Beonux 0.0.1 has the program and not the recovery system. Until it does, start from a USB stick and run the program there.
 
 ## The way back
 
