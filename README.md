@@ -81,9 +81,9 @@ Bash 5, systemd, btrfs-progs, cryptsetup and util-linux, and mkinitcpio to build
 ## Quick Start
 
 ```sh
-beonux-recovery status              # what is on the disk
-beonux-recovery --dry-run rollback  # what going back would do
-sudo beonux-recovery rollback       # go back to the version before
+sudo beonux-recovery status              # what is on the disk
+sudo beonux-recovery --dry-run rollback  # what going back would do
+sudo beonux-recovery rollback            # go back to the version before
 ```
 
 [The manual](docs/USER-MANUAL.md) says what to do when the computer does not start at all.
@@ -176,7 +176,7 @@ The image of Beonux 0.0.1 does not contain this file yet. Start from the USB sti
 
 ### Safe A/B rollback
 
-`beonux-recovery slots` reads `systemd-boot` boot-counting suffixes (`+3-0`, `+0-3`) so you can see immediately which version is kept, on trial, or failed. `beonux-recovery rollback` pins the previous known-good UKI in `loader.conf` without touching your files.
+`sudo beonux-recovery slots` reads `systemd-boot` boot-counting suffixes (`+3-0`, `+0-3`) so you can see immediately which version is kept, on trial, or failed. `beonux-recovery rollback` pins the previous known-good UKI in `loader.conf` without touching your files.
 
 ### Hardware-ready initramfs including Apple T2
 
@@ -191,7 +191,7 @@ Inspect [mkinitcpio/beonux-recovery.conf](mkinitcpio/beonux-recovery.conf) to ad
 Environment overrides supported by `bin/beonux-recovery` and `scripts/build-recovery-uki.sh`:
 
 - `BEONUX_EFI_DIR` (default `/efi`)
-- `BEONUX_TARGET_ROOT` (default `/mnt/beonux-target`)
+- `BEONUX_TARGET_ROOT` (default `/run/beonux-target`)
 - `BEONUX_KERNEL_IMG` (default `/boot/vmlinuz-linux-cachyos`)
 - `BEONUX_DRY_RUN=1` (print mutating actions without executing them)
 
@@ -203,14 +203,14 @@ Refresh the recovery UKI and verify its checksum on a live Beonux installation:
 
 ```sh
 sudo /usr/libexec/beonux-recovery/build-recovery-uki.sh
-beonux-recovery --efi /efi verify
+sudo beonux-recovery --efi /efi verify
 ```
 
 Preview an A/B rollback or Btrfs chroot sequence without modifying disks:
 
 ```sh
-beonux-recovery --efi /efi --dry-run rollback
-beonux-recovery --dry-run chroot --device /dev/nvme0n1p3
+sudo beonux-recovery --efi /efi --dry-run rollback
+sudo beonux-recovery --dry-run chroot
 ```
 
 ---

@@ -8,7 +8,7 @@ set -euo pipefail
 
 VERSION="0.0.1"
 EFI_DIR="${BEONUX_EFI_DIR:-/efi}"
-TARGET_ROOT="${BEONUX_TARGET_ROOT:-/mnt/beonux-target}"
+TARGET_ROOT="${BEONUX_TARGET_ROOT:-/run/beonux-target}"
 DRY_RUN="${BEONUX_DRY_RUN:-0}"
 
 usage() {
@@ -26,14 +26,14 @@ Commands:
   snapshots [--dir <path>]     List available Btrfs snapshots
   install-entry [--efi <dir>]  Install or refresh loader/entries/beonux-recovery.conf
   verify [--efi <dir>]         Verify beonux-recovery.efi against SHA256SUMS
-  chroot --device <dev>        Unlock (if LUKS2), mount, and open a shell in the installed system
-  repair-boot [--efi <dir>]    Refresh systemd-boot and recovery loader entry
-  check-fs --device <dev>      Run read-only Btrfs/FAT filesystem diagnostics
+  chroot [--device <dev>]      Unlock (if LUKS2), mount, and open a shell in the installed system
+  repair-boot [--efi <dir>]    Write the start program and the recovery entry again, from the USB stick
+  check-fs [--device <dev>]    Look for faults on the disk with your files, and change nothing
   version                      Print version
 
 Options:
   --efi <dir>                  Override EFI System Partition mount (default: /efi)
-  --root <dir>                 Override target mountpoint (default: /mnt/beonux-target)
+  --root <dir>                 Override target mountpoint (default: /run/beonux-target)
   --dry-run                    Print mutating actions without applying them
   -h, --help                   Show this help
   -V, --version                Print version
@@ -54,6 +54,14 @@ run_cmd() {
         printf '[dry-run] %s\n' "$*"
     else
         "$@"
+    fi
+}
+
+# Only an administrator may look into the start partition of Beonux. Without this the program would say
+# that nothing is there, to somebody whose computer already has a problem.
+may_look() {
+    if [ -d "$EFI_DIR" ] && ! { [ -r "$EFI_DIR" ] && [ -x "$EFI_DIR" ]; }; then
+        die "only an administrator can see this (sudo beonux-recovery ${1})"
     fi
 }
 
@@ -90,6 +98,7 @@ cmd_slots() {
 cmd_status() {
     log "Beonux Recovery v${VERSION}"
     log "EFI directory: ${EFI_DIR}"
+    may_look status
     if [ -f "${EFI_DIR}/EFI/Linux/beonux-recovery.efi" ]; then
         log "Recovery system: there (${EFI_DIR}/EFI/Linux/beonux-recovery.efi)"
     else
@@ -229,49 +238,111 @@ cmd_verify() {
     log "The recovery system is whole (SHA-256 ${actual:0:16}...)."
 }
 
-cmd_repair_boot() {
-    if command -v bootctl >/dev/null 2>&1; then
-        run_cmd bootctl --esp-path="$EFI_DIR" update || true
-    fi
-    cmd_install_entry
-    log "The start menu is in order."
+# The whole new file is on the disk before it takes the place of the old one.
+copy_start_file() {
+    run_cmd mkdir -p "$(dirname "$2")" &&
+        run_cmd cp "$1" "${2}.tmp" && run_cmd sync "${2}.tmp" && run_cmd mv "${2}.tmp" "$2"
 }
 
-cmd_check_fs() {
-    local dev="${1:-}"
-    [ -n "$dev" ] || die "check-fs requires --device <dev>"
-    if command -v btrfs >/dev/null 2>&1; then
-        run_cmd btrfs check --readonly "$dev"
-    else
-        die "The program btrfs is missing, so the disk cannot be checked. Start the USB stick, and try again there."
+# The start program comes from the start partition of the running Beonux, as the installer takes it.
+# Another one may not be the one that this computer trusts. It ends with 1 if nothing was there to copy.
+refresh_start_program() {
+    local own="${BEONUX_RUNNING_START:-}" file
+    [ -n "$own" ] || own="$(bootctl --print-esp-path 2>/dev/null)" || own=""
+    if [ -n "$own" ] && [ "$own" -ef "$EFI_DIR" ]; then
+        log "The start program of the running system stays as it is. To write it again, start Beonux from a USB stick."
+        return 1
     fi
+    if [ -z "$own" ] || [ -z "$(EFI_DIR="$own" list_uki_entries)" ] || [ ! -d "${own}/EFI/systemd" ] || [ ! -d "${own}/EFI/BOOT" ]; then
+        log "Only a running Beonux can write the start program again, so it stays as it is. Start Beonux from a USB stick, and try again there."
+        return 1
+    fi
+    while IFS= read -r file; do
+        copy_start_file "${own}/EFI/${file}" "${EFI_DIR}/EFI/${file}" || {
+            rm -f "${EFI_DIR}/EFI/${file}.tmp"
+            die "The start program could not be written. See whether ${EFI_DIR} is full or may only be read."
+        }
+    done < <(cd "${own}/EFI" && find BOOT systemd -type f -iname '*.efi' | sort)
+    log "The start program is written again."
+}
+
+cmd_repair_boot() {
+    local is_written=1
+    refresh_start_program || is_written=0
+    cmd_install_entry
+    [ "$is_written" = 0 ] || log "The start menu is in order."
+}
+
+# The partition with the files of Beonux, by its type. One that is in use belongs to the running system.
+find_files() {
+    local root="4f68bce3-e8cd-4db1-96e7-fbcaf984b709" found=() path kind
+    while read -r path kind; do
+        [ "$kind" = "$root" ] || continue
+        [ -n "$(lsblk -nro MOUNTPOINTS "$path" | tr -d '[:space:]')" ] || found+=("$path")
+    done < <(lsblk -nrpo PATH,PARTTYPE 2>/dev/null)
+    case "${#found[@]}" in
+        0) die "No disk with Beonux was found that is not in use. lsblk shows the disks, and --device names one." ;;
+        1) printf '%s\n' "${found[0]}" ;;
+        *) die "More than one disk may be the one: ${found[*]}. Name it with --device." ;;
+    esac
+}
+
+OPENED="/dev/mapper/beonux-recovery-root"
+
+is_locked() {
+    command -v cryptsetup >/dev/null 2>&1 && cryptsetup isLuks "$1" 2>/dev/null
+}
+
+# Opens the lock of a disk. More words go to cryptsetup.
+open_lock() {
+    log "This disk is locked. Type your passphrase or your recovery key."
+    run_cmd cryptsetup open "${@:2}" "$1" "$(basename "$OPENED")" ||
+        die "The disk is still locked. Try again, with your passphrase or your recovery key."
 }
 
 # Leave nothing open behind, so that a second try starts like the first one.
-close_target() {
-    run_cmd umount --recursive "$TARGET_ROOT" 2>/dev/null || true
-    if [ "$1" != "$2" ]; then
-        run_cmd cryptsetup close "$(basename "$2")" || log "The disk is still unlocked. Restart the computer to lock it."
+close_lock() {
+    if [ "$1" = "$OPENED" ]; then
+        run_cmd cryptsetup close "$(basename "$1")" || log "The disk is still unlocked. Restart the computer to lock it."
     fi
 }
 
-cmd_chroot() {
-    local dev="${1:-}"
-    [ -n "$dev" ] || die "chroot requires --device <dev>"
-    local target_dev="$dev"
-    if command -v cryptsetup >/dev/null 2>&1 && cryptsetup isLuks "$dev" 2>/dev/null; then
-        target_dev="/dev/mapper/beonux-recovery-root"
-        log "This disk is locked. Type your passphrase or your recovery key."
-        run_cmd cryptsetup open "$dev" "$(basename "$target_dev")" ||
-            die "The disk is still locked. Try again, with your passphrase or your recovery key."
+close_target() {
+    run_cmd umount --recursive "$TARGET_ROOT" 2>/dev/null || true
+    close_lock "$1"
+}
+
+cmd_check_fs() {
+    local dev="${1:-}" target_dev
+    command -v btrfs >/dev/null 2>&1 ||
+        die "The program btrfs is missing, so the disk cannot be checked. Start the USB stick, and try again there."
+    [ -n "$dev" ] || dev="$(find_files)" || exit 1
+    target_dev="$dev"
+    if is_locked "$dev"; then
+        open_lock "$dev" --readonly
+        target_dev="$OPENED"
     fi
-    # shellcheck disable=SC2064 # both names are needed as they are now
-    trap "close_target '$dev' '$target_dev'" EXIT
+    # shellcheck disable=SC2064 # the name is needed as it is now
+    trap "close_lock '$target_dev'" EXIT
+    trap 'exit 130' INT TERM HUP
+    run_cmd btrfs check --readonly "$target_dev"
+}
+
+cmd_chroot() {
+    local dev="${1:-}" target_dev
+    [ -n "$dev" ] || dev="$(find_files)" || exit 1
+    target_dev="$dev"
+    if is_locked "$dev"; then
+        open_lock "$dev"
+        target_dev="$OPENED"
+    fi
+    # shellcheck disable=SC2064 # the name is needed as it is now
+    trap "close_target '$target_dev'" EXIT
     trap 'exit 130' INT TERM HUP
 
     run_cmd mkdir -p "$TARGET_ROOT"
     run_cmd mount -o noatime "$target_dev" "$TARGET_ROOT" ||
-        die "The disk could not be opened. Check it with beonux-recovery check-fs --device ${target_dev}."
+        die "The disk could not be opened. Check it with beonux-recovery check-fs --device ${dev}."
     [ "$DRY_RUN" = "1" ] || [ -d "${TARGET_ROOT}/usr" ] || die "No Beonux on ${dev}: it has no folder for the system"
     # The system has a partition of its own, and it may be the one that is damaged. So this running Beonux lends its own.
     run_cmd mount -o bind,ro /usr "${TARGET_ROOT}/usr"
@@ -349,11 +420,11 @@ main() {
     case "$cmd" in
         menu) cmd_menu ;;
         status) cmd_status ;;
-        slots) cmd_slots ;;
-        rollback) cmd_rollback "$arg_slot" ;;
+        slots) may_look slots; cmd_slots ;;
+        rollback) may_look rollback; cmd_rollback "$arg_slot" ;;
         snapshots) cmd_snapshots "$arg_dir" ;;
         install-entry) cmd_install_entry ;;
-        verify) cmd_verify ;;
+        verify) may_look verify; cmd_verify ;;
         repair-boot) cmd_repair_boot ;;
         check-fs) cmd_check_fs "$arg_dev" ;;
         chroot) cmd_chroot "$arg_dev" ;;

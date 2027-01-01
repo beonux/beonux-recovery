@@ -8,7 +8,7 @@ There is no recipe for Debian, Fedora, Homebrew or Nix, and no container image, 
 
 - The recovery system is built by mkinitcpio, from a hook of pacman. Debian has initramfs-tools and Fedora has dracut, so no recovery system would come of it, and a person would learn that only on the day they need one.
 - `rollback` and `slots` read the two systems that Beonux keeps as `EFI/Linux/beonux-*.efi`. Elsewhere there are none.
-- `repair-boot` writes the start menu of systemd-boot again. On a computer that starts with GRUB this would put another menu before it.
+- `repair-boot` copies the start program from the start partition of a running Beonux, and never from `/usr`. Without a running Beonux it leaves the one on the disk alone.
 
 Whoever ports Beonux itself to another base finds what has to change in [ARCHITECTURE.md](ARCHITECTURE.md).
 

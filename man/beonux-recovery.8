@@ -40,16 +40,17 @@ Put the recovery system into the start menu, if it is on the disk.
 .B verify
 Compare the recovery system with its checksum.
 .TP
-.BR chroot " " \-\-device " \fIdisk\fR"
+.BR chroot " [" \-\-device " \fIdisk\fR]"
 Unlock the disk if it is locked, open the installed system and start a shell in it.
 Type exit to leave.
 Everything is closed again after that.
 .TP
 .B repair\-boot
 Write the start program again, and the entry of the recovery system.
+The program comes from the running Beonux, so do this from a USB stick.
 .TP
-.BR check\-fs " " \-\-device " \fIdisk\fR"
-Look for faults on a Btrfs disk.
+.BR check\-fs " [" \-\-device " \fIdisk\fR]"
+Unlock the disk with your files if it is locked, and look for faults on it.
 Nothing is changed.
 .TP
 .B version
@@ -91,7 +92,7 @@ Which one starts.
 .SH EXAMPLES
 .EX
 beonux\-recovery \-\-dry\-run rollback
-beonux\-recovery chroot \-\-device /dev/nvme0n1p3
+beonux\-recovery chroot
 .EE
 .SH REPORTING BUGS
 https://github.com/beonux/beonux\-recovery/issues

@@ -45,16 +45,22 @@ The first shows what is on the disk, the second what would happen, the third doe
 ## Look into the installed system
 
 ```sh
-sudo beonux-recovery chroot --device /dev/nvme0n1p3
+sudo beonux-recovery chroot
 ```
 
-It asks for your passphrase or your recovery key if the disk has a lock. Type the key in small letters and with its dashes. Your files are then in `/mnt/beonux-target`.
+It finds the disk with your files by itself. If there is more than one, it names them, and you choose with `--device`.
+
+It asks for your passphrase or your recovery key if the disk has a lock. Type the key in small letters and with its dashes. Your files are then in `/run/beonux-target`.
 
 The shell is that of the installed system, with the programs of the running one. Type `exit` to leave, and everything is closed again.
 
 ## Check the disk
 
-`sudo beonux-recovery check-fs --device /dev/nvme0n1p3` looks for faults and repairs nothing. Do it from the USB stick, because the disk must not be in use.
+`sudo beonux-recovery check-fs` looks for faults and repairs nothing. It asks for your passphrase too, and locks the disk again. Do it from the USB stick, because the disk must not be in use.
+
+## Repair the start menu
+
+`sudo beonux-recovery --efi /mnt repair-boot` copies the start program from the USB stick to your disk. Your versions stay as they are. Do it from the USB stick, because the running system cannot replace its own.
 
 ## Step by step
 
@@ -64,6 +70,7 @@ The shell is that of the installed system, with the programs of the running one.
 
 | What you see | What helps |
 | :--- | :--- |
+| "only an administrator can see this" | Put `sudo` before the command |
 | "No version of Beonux was found" | The start partition is not where the program looks. Mount it and name it with `--efi` |
 | "No version on this disk has passed its trial" | No version has passed its trial yet. Name one with `--slot`, or install again from the USB stick |
 | "This disk has one version only" | There is nothing to go back to |

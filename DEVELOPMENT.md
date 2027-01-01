@@ -3,9 +3,9 @@
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
 | `make check` | Names, links, versions, diagrams, dependencies, and the syntax of every shell program | Bash 5, Python 3 |
-| `make test` | The same, the tests, and an installation under two prefixes | groff for the layout of the manual page |
+| `make test` | The same, the tests, and an installation under two prefixes | Linux, as it uses the `find` of GNU; groff for the layout of the manual page |
 | `make coverage` | Fails when a line of a Python or shell program never runs in a test | |
-| `make bench` | How long the program takes with ten systems on the disk; fails above half a second | |
+| `make bench` | How long the program takes with ten systems on the disk; fails above half a second | Linux |
 | `make complexity` | Fails when a Python function gets harder to read | rust-code-analysis-cli 0.0.25 |
 | `shellcheck bin/beonux-recovery scripts/*.sh` | Mistakes in our shell programs | shellcheck |
 | `ruff check .` | The lint of our Python programs | ruff 0.17.8 |

@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- `repair-boot` copies the start program from the running Beonux, as the installer does, and says when it could not. It said that all was in order in every case.
+- `check-fs` unlocks the disk first and locks it again. It could not check an installed Beonux.
+- `chroot` and `check-fs` find the disk with your files by themselves. The manual named the wrong partition.
+- Without the rights of an administrator, `status`, `slots`, `verify` and `rollback` say so. They said that no version of Beonux was there.
 - The menu and every message say in plain words what happened and what to do next. They spoke of slots, UKIs and blessing.
 - A full start partition, or a power cut in the middle, leaves the old start menu whole. Going back could write half a file, and then said nothing. Two that run at once write one after the other.
 - A wrong passphrase and a disk that cannot be opened name the next step. The program ended with the words of `cryptsetup` and `mount`.

@@ -31,6 +31,14 @@ class TestChoices(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(name, encoding="utf-8")
 
+    def stick(self, *more: str) -> Path:
+        """The start partition of a running USB stick, with its start program and these files."""
+        stick = self.root / "stick"
+        for name in ("EFI/BOOT/BOOTX64.EFI", "EFI/systemd/systemd-bootx64.efi", *more):
+            (stick / name).parent.mkdir(parents=True, exist_ok=True)
+            (stick / name).write_text(f"trusted {name}", encoding="utf-8")
+        return stick
+
     def said(self, *words: str, code: int = 0, **more: str) -> str:
         """Everything the program says. It must end with this code."""
         done = run("--efi", str(self.efi), *words, **more)
@@ -45,16 +53,29 @@ class TestChoices(unittest.TestCase):
             self.assertIn(words, said)
         self.assertEqual(said.count("=== Beonux Recovery"), 7)
 
+    @unittest.skipIf(os.geteuid() == 0, "root may look everywhere")
+    def test_who_may_not_look_hears_that(self) -> None:
+        """Nobody is told that there is no system, only because the disk may not be read."""
+        self.systems("beonux-0.0.1.efi")
+        self.efi.chmod(0)
+        self.addCleanup(self.efi.chmod, 0o700)
+        for command in ("status", "slots", "rollback", "verify"):
+            said = self.said(command, code=1)
+            self.assertIn(f"only an administrator can see this (sudo beonux-recovery {command})", said)
+            self.assertNotIn("No version", said)
+
     def test_a_key_from_before_the_question_is_no_answer(self) -> None:
         """A 2 that is typed while the start program is refreshed goes back to no other system."""
         self.systems("beonux-0.0.1.efi", "beonux-0.0.2+0-3.efi")
-        programs = folder_of(self.root / "bin", bootctl='touch "$LOG"; sleep 1')
+        programs = folder_of(self.root / "bin", bootctl=f'touch "$LOG"; sleep 1; echo "{self.stick("EFI/Linux/beonux_0.0.2.efi")}"')
         log = self.root / "log"
         ours, theirs = os.openpty()
         self.addCleanup(os.close, ours)
         words = ["bash", str(ROOT / "bin/beonux-recovery"), "--efi", str(self.efi), "menu"]
         around = {**os.environ, **NO_FIRMWARE, "PATH": programs, "LOG": str(log)}
         with subprocess.Popen(words, env=around, stdin=theirs, stdout=theirs, stderr=theirs) as menu:
+            # A failure below must not wait for a menu that nobody ends. It has ended already if all went well.
+            self.addCleanup(menu.kill)
             os.close(theirs)
             self.until_asked(ours)
             os.write(ours, b"4\n")
@@ -80,12 +101,12 @@ class TestChoices(unittest.TestCase):
     def test_the_menu_keeps_a_trial_run_a_trial_run(self) -> None:
         """What was asked for at the start counts for every choice."""
         self.systems("beonux-0.0.1.efi", "beonux-0.0.2+0-3.efi", "beonux-recovery.efi")
-        programs = folder_of(self.root / "bin", bootctl='echo "$*" >> "$LOG"')
-        said = self.said("--dry-run", "menu", typed="2\n4\nq\n", PATH=programs, LOG=str(self.root / "log"))
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        said = self.said("--dry-run", "menu", typed="2\n4\nq\n", BEONUX_RUNNING_START=str(stick))
         self.assertIn("[dry-run] write default beonux-0.0.1.efi", said)
-        self.assertIn("[dry-run] bootctl --esp-path=", said)
+        self.assertIn(f"[dry-run] cp {stick}/EFI/systemd/systemd-bootx64.efi", said)
         self.assertIn("[dry-run] install ", said)
-        self.assertFalse((self.root / "log").exists() or (self.efi / "loader").exists())
+        self.assertFalse((self.efi / "EFI/systemd").exists() or (self.efi / "loader").exists())
 
     def test_a_refused_way_back_changes_nothing(self) -> None:
         """One system alone has nothing to go back to, and a name that is not there is refused."""
@@ -153,14 +174,40 @@ class TestChoices(unittest.TestCase):
     def test_the_start_program_is_refreshed_with_its_own_tool(self) -> None:
         """The start menu gets its entry afterwards, and the status shows it."""
         self.systems("beonux-recovery.efi")
-        programs = folder_of(self.root / "bin", bootctl='echo "$*" >> "$LOG"')
-        self.assertIn("The start menu is in order.", self.said("repair-boot", PATH=programs, LOG=str(self.root / "log")))
-        self.assertEqual((self.root / "log").read_text(encoding="utf-8"), f"--esp-path={self.efi} update\n")
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        old = self.efi / "EFI/systemd/systemd-bootx64.efi"
+        old.parent.mkdir(parents=True)
+        old.write_text("damaged", encoding="utf-8")
+        programs = folder_of(self.root / "bin", bootctl=f'echo "$*" >> "$LOG"; echo "{stick}"')
+        said = self.said("repair-boot", PATH=programs, LOG=str(self.root / "log"))
+        self.assertIn("The start program is written again.", said)
+        self.assertIn("The start menu is in order.", said)
+        self.assertEqual((self.root / "log").read_text(encoding="utf-8"), "--print-esp-path\n")
+        for name in ("EFI/BOOT/BOOTX64.EFI", "EFI/systemd/systemd-bootx64.efi"):
+            self.assertEqual((self.efi / name).read_text(encoding="utf-8"), f"trusted {name}")
+        self.assertEqual(sorted(path.name for path in self.efi.rglob("*.tmp")), [])
+        self.assertFalse((self.efi / "EFI/Linux/beonux_0.0.2.efi").exists(), "the versions stay as they are")
         self.assertIn("Its line in the start menu: there", self.said("status"))
+
+    def test_only_a_running_beonux_lends_its_start_program(self) -> None:
+        """Another system has one that this computer may not trust, and a running system does not replace its own."""
+        said = self.said("repair-boot", BEONUX_RUNNING_START=str(self.stick()))
+        self.assertIn("Only a running Beonux can write the start program again", said)
+        self.assertNotIn("in order", said)
+        said = self.said("repair-boot", BEONUX_RUNNING_START=str(self.efi))
+        self.assertIn("The start program of the running system stays as it is.", said)
+        self.assertFalse((self.efi / "EFI").exists())
+
+    def test_a_start_program_that_cannot_be_written_is_told(self) -> None:
+        """It said that all was in order."""
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        full = folder_of(self.root / "bin", cp="exit 1")
+        said = self.said("repair-boot", code=1, PATH=full, BEONUX_RUNNING_START=str(stick))
+        self.assertIn("The start program could not be written.", said)
+        self.assertNotIn("in order", said)
 
     def test_a_disk_is_checked_without_a_change(self) -> None:
         """Only the reading check of Btrfs runs, and without Btrfs the program says so."""
-        self.assertIn("check-fs requires --device", self.said("check-fs", code=1))
         with_tool = folder_of(self.root / "with", btrfs='echo "btrfs $*"')
         self.assertIn("btrfs check --readonly /dev/disk3", self.said("check-fs", "--device", "/dev/disk3", PATH=with_tool))
         without = folder_of(self.root / "without", alone=True)

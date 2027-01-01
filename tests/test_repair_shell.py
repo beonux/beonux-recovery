@@ -21,6 +21,15 @@ LOCK = '''case "$1" in
 esac'''
 
 
+# The running stick has files too, and they are in use. The installed disk has its files in the eighth partition.
+DISKS = '''case "$*" in
+  *PARTTYPE*) printf '%s\\n' "/dev/sda4 $ROOT" "/dev/nvme0n1p1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b" $INSTALLED | tr @ ' ' ;;
+  *sda4) printf '\\n/\\n' ;;
+  *) echo ;;
+esac'''
+ROOT = "4f68bce3-e8cd-4db1-96e7-fbcaf984b709"
+
+
 class TestRepairShell(unittest.TestCase):
     """One disk, plain or locked."""
 
@@ -30,18 +39,18 @@ class TestRepairShell(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         (self.root / "bin").mkdir()
-        for name, extra in (("mount", MOUNT), ("umount", ""), ("chroot", '[ -z "$STOP" ] || kill -s "$STOP" "$PPID"'), ("cryptsetup", LOCK)):
+        for name, extra in (("mount", MOUNT), ("umount", ""), ("chroot", '[ -z "$STOP" ] || kill -s "$STOP" "$PPID"'), ("cryptsetup", LOCK), ("lsblk", DISKS), ("btrfs", "")):
             program = self.root / "bin" / name
             program.write_text(f'#!/bin/sh\necho "{name} $*" >> "$SAID"\n{extra}\n')
             program.chmod(0o755)
 
-    def shell(self, *options: str, disk: str = "/dev/disk3", locked: bool = False, folder: str = "usr", **more: str) -> tuple[int, str, list[str]]:
+    def shell(self, *options: str, command: str = "chroot", disk: str = "/dev/disk3", locked: bool = False, folder: str = "usr", **more: str) -> tuple[int, str, list[str]]:
         """Open the repair shell: how it ended, what it said and what it asked the system to do."""
         said, target = self.root / "said", self.root / "target"
         said.unlink(missing_ok=True)
         names = {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "SAID": str(said), "TARGET": str(target), "FOLDER": folder,
-                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "REFUSED": "0", "DAMAGED": "no disk"} | more
-        done = subprocess.run(["bash", str(CLI), "--root", str(target), *options, "chroot", "--device", disk],
+                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "ROOT": ROOT, "INSTALLED": "", "REFUSED": "0", "DAMAGED": "no disk"} | more
+        done = subprocess.run(["bash", str(CLI), "--root", str(target), *options, command, *(["--device", disk] if disk else [])],
                               capture_output=True, text=True, env=os.environ | names, check=False)
         asked = said.read_text().replace(str(target), "TARGET").splitlines() if said.exists() else []
         return done.returncode, done.stdout + done.stderr, [line for line in asked if "isLuks" not in line]
@@ -84,7 +93,29 @@ class TestRepairShell(unittest.TestCase):
         """The check of the disk is the next step."""
         code, said, asked = self.shell(locked=True, DAMAGED="-o noatime")
         self.assertEqual((code, asked[-1]), (1, "cryptsetup close beonux-recovery-root"))
-        self.assertIn("The disk could not be opened. Check it with beonux-recovery check-fs", said)
+        self.assertIn("The disk could not be opened. Check it with beonux-recovery check-fs --device /dev/disk3.", said)
+
+    def test_a_locked_disk_is_unlocked_for_the_check_and_locked_again(self) -> None:
+        """Without this Btrfs finds nothing to check on an installed Beonux."""
+        code, said, asked = self.shell(command="check-fs", locked=True)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(asked, ["cryptsetup open --readonly /dev/disk3 beonux-recovery-root",
+                                 "btrfs check --readonly /dev/mapper/beonux-recovery-root", "cryptsetup close beonux-recovery-root"])
+
+    def test_the_disk_with_the_files_is_found_by_its_type(self) -> None:
+        """The disk of the running system is never the one. With two others the person chooses."""
+        two = ["/dev/nvme0n1p8", "/dev/sdb4"]
+        for command in ("chroot", "check-fs"):
+            with self.subTest(command=command):
+                code, said, asked = self.shell(command=command, disk="", INSTALLED=f"{two[0]}@{ROOT}")
+                self.assertEqual(code, 0, said)
+                self.assertTrue(any(two[0] in line for line in asked), asked)
+                code, said, _ = self.shell(command=command, disk="", INSTALLED=" ".join(f"{one}@{ROOT}" for one in two))
+                self.assertEqual(code, 1)
+                self.assertIn("More than one disk may be the one: /dev/nvme0n1p8 /dev/sdb4. Name it with --device.", said)
+                code, said, _ = self.shell(command=command, disk="")
+                self.assertEqual(code, 1)
+                self.assertIn("No disk with Beonux was found that is not in use.", said)
 
     def test_a_disk_without_beonux_is_refused_and_closed(self) -> None:
         """A backup disk may be a Btrfs volume too."""
