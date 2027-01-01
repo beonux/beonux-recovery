@@ -272,6 +272,13 @@ choice() {
     BEONUX_DRY_RUN="$DRY_RUN" "$BASH" "$0" --efi "$EFI_DIR" "$@" || true
 }
 
+# A key from before a question is no answer to it: a person may have typed it while something else
+# was at work.
+forget_early_keys() {
+    [ -t 0 ] || return 0
+    while read -r -s -t 0.05 -n 4096 _; do :; done
+}
+
 cmd_menu() {
     while :; do
         printf '\n=== Beonux Recovery (v%s) ===\n' "$VERSION"
@@ -282,6 +289,7 @@ cmd_menu() {
         printf '  5) Verify recovery UKI SHA-256\n'
         printf '  6) Drop to emergency shell\n'
         printf '  q) Quit\n'
+        forget_early_keys
         read -r -p "Select action [1-6, q]: " action || break
         case "$action" in
             1) choice status ;;

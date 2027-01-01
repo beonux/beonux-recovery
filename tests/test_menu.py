@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 """What a person can choose, and what the program says when a choice cannot be done."""
+import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
-from stand_ins import folder_of, run
+from stand_ins import NO_FIRMWARE, folder_of, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +43,34 @@ class TestChoices(unittest.TestCase):
                       "No snapshot directory", "No Beonux A/B UKI entries"):
             self.assertIn(words, said)
         self.assertEqual(said.count("=== Beonux Recovery"), 7)
+
+    def test_a_key_from_before_the_question_is_no_answer(self) -> None:
+        """A 2 that is typed while the start program is refreshed goes back to no other system."""
+        self.systems("beonux-0.0.1.efi", "beonux-0.0.2+0-3.efi")
+        programs = folder_of(self.root / "bin", bootctl='touch "$LOG"; sleep 1')
+        log = self.root / "log"
+        ours, theirs = os.openpty()
+        self.addCleanup(os.close, ours)
+        words = ["bash", str(ROOT / "bin/beonux-recovery"), "--efi", str(self.efi), "menu"]
+        around = {**os.environ, **NO_FIRMWARE, "PATH": programs, "LOG": str(log)}
+        with subprocess.Popen(words, env=around, stdin=theirs, stdout=theirs, stderr=theirs) as menu:
+            os.close(theirs)
+            self.until_asked(ours)
+            os.write(ours, b"4\n")
+            while not log.exists():
+                time.sleep(0.01)
+            os.write(ours, b"2\n")
+            self.assertIn("Start program refreshed.", self.until_asked(ours))
+            os.write(ours, b"q\n")
+            self.assertEqual(menu.wait(10), 0)
+        self.assertFalse((self.efi / "loader/loader.conf").exists())
+
+    def until_asked(self, screen: int) -> str:
+        """What comes on the screen until the menu asks."""
+        shown = b""
+        while b"Select action" not in shown:
+            shown += os.read(screen, 4096)
+        return shown.decode()
 
     def test_the_menu_ends_when_nobody_can_type(self) -> None:
         """A closed terminal is no error."""

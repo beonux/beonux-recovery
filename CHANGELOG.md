@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A key typed before the menu asks is no answer to it. A 2 typed while the start program was refreshed went back to another system.
 - The code of conduct names an address for a private report.
 - It has one name everywhere, also in the menu at the start: Beonux Recovery.
 - A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
