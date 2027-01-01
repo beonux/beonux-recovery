@@ -7,14 +7,14 @@ All notable changes to this project will be documented in this file.
 ### Highlights
 
 * **Opens an encrypted Beonux**: started from a USB stick, it unlocks the installed system with your passphrase, so that you can repair it.
-* **A rule that is proved**: which version to go back to is decided by a rule that Lean has checked.
+* **A rule that is proved**: which installed version to start is decided by a rule that Lean has checked.
 
 ### Changes
 
 - The menu and every message say in plain words what happened and what to do next. They spoke of slots, UKIs and blessing.
 - A full start partition, or a power cut in the middle, leaves the old start menu whole. Going back could write half a file, and then said nothing. Two that run at once write one after the other.
 - A wrong passphrase and a disk that cannot be opened name the next step. The program ended with the words of `cryptsetup` and `mount`.
-- A key typed before the menu asks is no answer to it. A 2 typed while the start program was refreshed went back to another system.
+- A key typed before the menu asks is no answer to it. A 2 typed while the start program was refreshed chose another system.
 - The code of conduct names an address for a private report.
 - It has one name everywhere, also in the menu at the start: Beonux Recovery.
 - A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
