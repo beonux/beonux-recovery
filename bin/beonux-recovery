@@ -275,11 +275,15 @@ refresh_start_program() {
     if [ "$DRY_RUN" != 1 ]; then log "The start program is written again."; fi
 }
 
-MOUNT_HELP="Mount the installed disk's start partition with mount -t vfat DEVICE /mnt, then run beonux-recovery repair-boot --efi /mnt."
+MOUNT_HELP="Find the installed disk's EFI System partition with lsblk -o PATH,SIZE,PARTTYPENAME. Mount it with sudo mount -t vfat PARTITION /mnt, then run sudo beonux-recovery --efi /mnt repair-boot."
 
 cmd_repair_boot() {
-    [ "$(findmnt -no FSTYPE --mountpoint "$EFI_DIR" 2>/dev/null)" = vfat ] ||
-        die "${EFI_DIR} must be a mounted FAT start partition. $MOUNT_HELP"
+    local types
+    # Accessing the directory triggers systemd's automount. Its autofs layer can
+    # appear beside the mounted FAT, in either order.
+    { [ -d "${EFI_DIR}/." ] && types=$(findmnt -no FSTYPE --mountpoint "$EFI_DIR" 2>/dev/null) &&
+        [ "$(printf '%s\n' "$types" | grep -vxF autofs)" = vfat ]; } ||
+        die "No start partition is mounted at ${EFI_DIR}. $MOUNT_HELP"
     refresh_start_program || return 1
     cmd_install_entry
     if [ "$DRY_RUN" != 1 ]; then log "The start menu is in order."; fi
@@ -321,6 +325,9 @@ is_locked() {
 
 # Opens the lock of a disk. More words go to cryptsetup.
 open_lock() {
+    if cryptsetup status "$(basename "$OPENED")" >/dev/null 2>&1; then
+        die "A disk is already unlocked. Leave the repair shell in the other window, or restart the computer."
+    fi
     log "This disk is locked. Type your passphrase or your recovery key."
     acquire opened_here cryptsetup open "${@:2}" "$1" "$(basename "$OPENED")" ||
         die "The disk is still locked. Try again, with your passphrase or your recovery key."

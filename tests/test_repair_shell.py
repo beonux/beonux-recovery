@@ -17,6 +17,7 @@ esac'''
 
 LOCK = '''case "$1" in
   isLuks) exit "$PLAIN" ;;
+  status) [ -e "$OPEN" ] || exit 4 ;;
   open) [ -z "$STOP_OPEN" ] || kill -s "$STOP_OPEN" "$PPID"; exit "$REFUSED" ;;
   close) exit "$STUCK" ;;
 esac'''
@@ -50,11 +51,11 @@ class TestRepairShell(unittest.TestCase):
         said, target = self.root / "said", self.root / "target"
         said.unlink(missing_ok=True)
         names = {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "SAID": str(said), "TARGET": str(target), "FOLDER": folder,
-                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "ROOT": ROOT, "INSTALLED": "", "REFUSED": "0", "DAMAGED": "no disk"} | more
+                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "ROOT": ROOT, "INSTALLED": "", "REFUSED": "0", "DAMAGED": "no disk", "OPEN": str(self.root / "already-open")} | more
         done = subprocess.run(["bash", str(CLI), "--root", str(target), *options, command, *(["--device", disk] if disk else [])],
                               capture_output=True, text=True, env=os.environ | names, check=False)
         asked = said.read_text().replace(str(target), "TARGET").splitlines() if said.exists() else []
-        return done.returncode, done.stdout + done.stderr, [line for line in asked if "isLuks" not in line]
+        return done.returncode, done.stdout + done.stderr, [line for line in asked if "isLuks" not in line and "cryptsetup status" not in line]
 
     def test_the_repair_shell_opens_on_the_one_volume_of_beonux(self) -> None:
         """It once asked for four volumes that no Beonux has, and stopped at the first."""
@@ -83,6 +84,17 @@ class TestRepairShell(unittest.TestCase):
     def test_a_disk_that_stays_open_is_told(self) -> None:
         """Another program may still use it. The person has to know."""
         self.assertIn("The disk is still unlocked. Restart the computer", self.shell(locked=True, STUCK="5")[1])
+
+    def test_another_repair_session_keeps_its_disk_open(self) -> None:
+        """An existing mapping is reported before either command asks for the passphrase."""
+        marker = self.root / "already-open"
+        marker.touch()
+        for command in ("chroot", "check-fs"):
+            with self.subTest(command=command):
+                code, said, asked = self.shell(command=command, locked=True)
+                self.assertEqual((code, asked), (1, []))
+                self.assertIn("A disk is already unlocked", said)
+                self.assertTrue(marker.exists())
 
     def test_an_interrupted_unlock_releases_only_a_mapping_it_opened(self) -> None:
         """A signal arriving while cryptsetup runs must leave a failed or previously owned mapping alone."""

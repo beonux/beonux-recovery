@@ -214,12 +214,20 @@ class TestChoices(unittest.TestCase):
     def test_repair_requires_a_mounted_fat_target(self) -> None:
         """A directory and another filesystem cannot receive the boot files."""
         stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
-        for fs in ("", "btrfs"):
+        for fs in ("", "autofs", "btrfs", "vfat\next4"):
             with self.subTest(fs=fs):
                 said = self.said("repair-boot", code=1, TEST_FS=fs, BEONUX_RUNNING_START=str(stick))
                 self.assertIn("--efi", said)
                 self.assertIn("mount -t vfat", said)
                 self.assertEqual(list(self.efi.iterdir()), [])
+
+    def test_a_fat_partition_on_an_automount_can_be_repaired(self) -> None:
+        """findmnt lists the automount and the filesystem opened by looking inside it."""
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        for filesystems in ("autofs\nvfat", "vfat\nautofs"):
+            with self.subTest(filesystems=filesystems):
+                said = self.said("repair-boot", TEST_FS=filesystems, BEONUX_RUNNING_START=str(stick))
+                self.assertIn("The start program is written again.", said)
 
     def test_dry_run_describes_only_the_planned_boot_repair(self) -> None:
         """Print the commands without announcing a completed repair."""
