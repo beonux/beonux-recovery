@@ -77,7 +77,7 @@ Without step 2 the program says so and writes nothing.
 | What you see | What helps |
 | :--- | :--- |
 | "only an administrator can see this" | Put `sudo` before the command |
-| "The computer did not take the disk into its start list" | Switch on and choose the disk in the start menu of the computer. Its key is often F12, F10 or Esc, and Option on a Mac |
+| "Couldn't add the disk to this computer's start list" | Switch on and choose the disk in the start menu of the computer. Its key is often F12, F10 or Esc, and Option on a Mac |
 | "No start partition is mounted" | Mount it and name it with `--efi`, as in [Repair the start menu](#repair-the-start-menu) |
 | "A disk is already unlocked" | Leave the repair shell in the other window, or restart the computer |
 | "No version of Beonux was found" | The start partition is not where the program looks. Mount it and name it with `--efi` |

@@ -271,7 +271,7 @@ name_disk_to_firmware() {
     if [ "$DRY_RUN" = "1" ]; then
         run_cmd "${order[@]}"
     elif [ ! -d "${BEONUX_EFIVARS:-/sys/firmware/efi/efivars}" ] || ! "${order[@]}" >/dev/null 2>&1; then
-        log "The computer did not take the disk into its start list. If it does not start from the disk, choose the disk in the start menu of the computer."
+        log "Couldn't add the disk to this computer's start list. If Beonux doesn't start, choose the disk in the computer's boot menu."
     fi
 }
 
@@ -292,7 +292,7 @@ refresh_start_program() {
     while IFS= read -r file; do
         copy_start_file "${own}/EFI/${file}" "${EFI_DIR}/EFI/${file}" || {
             rm -f "${EFI_DIR}/EFI/${file}.tmp"
-            die "The start program could not be written, and without it the disk may not start. See whether ${EFI_DIR} is full or may only be read, and try again."
+            die "Couldn't write the boot loader. Without it, the disk may not start. Check that ${EFI_DIR} is not full or read-only, then try again."
         }
     done <<< "$files"
     [ "$DRY_RUN" = "1" ] || log "The start program is written again."

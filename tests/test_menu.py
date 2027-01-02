@@ -212,14 +212,14 @@ class TestChoices(unittest.TestCase):
         for why, more in {"it fails": {"PATH": fails}, "no such list": {"PATH": works, "BEONUX_EFIVARS": "/nowhere"}}.items():
             with self.subTest(why):
                 said = self.said("repair-boot", **about | more)
-                self.assertIn("choose the disk in the start menu of the computer", said)
+                self.assertIn("choose the disk in the computer's boot menu", said)
                 self.assertIn("The start menu is in order.", said)
         self.assertEqual((self.root / "log").read_text(encoding="utf-8"), words + "\n", "asked once")
         # The copy of bootctl is not signed for this computer, so it may never stay there in silence.
         (self.root / "works/cp").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
         (self.root / "works/cp").chmod(0o755)
         said = self.said("repair-boot", code=1, PATH=works, **about)
-        self.assertIn("could not be written, and without it the disk may not start", said)
+        self.assertIn("Couldn't write the boot loader. Without it, the disk may not start", said)
         self.assertNotIn("in order", said)
 
     def test_only_a_running_beonux_lends_its_start_program(self) -> None:
@@ -279,7 +279,7 @@ class TestChoices(unittest.TestCase):
         stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
         full = folder_of(self.root / "bin", cp="exit 1")
         said = self.said("repair-boot", code=1, PATH=full, BEONUX_RUNNING_START=str(stick))
-        self.assertIn("The start program could not be written, and", said)
+        self.assertIn("Couldn't write the boot loader", said)
         self.assertNotIn("in order", said)
 
     def test_a_disk_is_checked_without_a_change(self) -> None:
