@@ -195,6 +195,33 @@ class TestChoices(unittest.TestCase):
         self.assertFalse((self.efi / "EFI/Linux/beonux_0.0.2.efi").exists(), "the versions stay as they are")
         self.assertIn("Its line in the start menu: there", self.said("status"))
 
+    def test_the_computer_takes_the_repaired_disk_into_its_start_list(self) -> None:
+        """All files were there again, and the disk stood behind the network and the shell of the firmware."""
+        stick = str(self.stick("EFI/Linux/beonux_0.0.2.efi"))
+        other = self.efi / "EFI/BOOT/BOOTX64.EFI"
+        works = folder_of(self.root / "works", bootctl=f'echo "$*" >> "$LOG"; mkdir -p "{other.parent}"; echo other > "{other}"')
+        fails = folder_of(self.root / "fails", bootctl="exit 1")
+        about = {"BEONUX_RUNNING_START": stick, "LOG": str(self.root / "log"), "BEONUX_EFIVARS": str(self.root)}
+        words = f"install --esp-path={self.efi} --random-seed=no --make-entry-directory=no"
+        said = self.said("--dry-run", "repair-boot", PATH=works, **about)
+        self.assertIn(f"[dry-run] bootctl {words}\n", said)
+        self.assertFalse((self.root / "log").exists())
+        self.assertNotIn("start list", self.said("repair-boot", PATH=works, **about))
+        self.assertEqual((self.root / "log").read_text(encoding="utf-8"), words + "\n")
+        self.assertEqual(other.read_text(encoding="utf-8"), "trusted EFI/BOOT/BOOTX64.EFI", "its copy is replaced")
+        for why, more in {"it fails": {"PATH": fails}, "no such list": {"PATH": works, "BEONUX_EFIVARS": "/nowhere"}}.items():
+            with self.subTest(why):
+                said = self.said("repair-boot", **about | more)
+                self.assertIn("choose the disk in the start menu of the computer", said)
+                self.assertIn("The start menu is in order.", said)
+        self.assertEqual((self.root / "log").read_text(encoding="utf-8"), words + "\n", "asked once")
+        # The copy of bootctl is not signed for this computer, so it may never stay there in silence.
+        (self.root / "works/cp").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        (self.root / "works/cp").chmod(0o755)
+        said = self.said("repair-boot", code=1, PATH=works, **about)
+        self.assertIn("could not be written, and without it the disk may not start", said)
+        self.assertNotIn("in order", said)
+
     def test_only_a_running_beonux_lends_its_start_program(self) -> None:
         """Another system has one that this computer may not trust, and a running system does not replace its own."""
         said = self.said("repair-boot", BEONUX_RUNNING_START=str(self.stick()))
@@ -252,7 +279,7 @@ class TestChoices(unittest.TestCase):
         stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
         full = folder_of(self.root / "bin", cp="exit 1")
         said = self.said("repair-boot", code=1, PATH=full, BEONUX_RUNNING_START=str(stick))
-        self.assertIn("The start program could not be written.", said)
+        self.assertIn("The start program could not be written, and", said)
         self.assertNotIn("in order", said)
 
     def test_a_disk_is_checked_without_a_change(self) -> None:

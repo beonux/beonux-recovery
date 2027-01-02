@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - `repair-boot` copies the start program from the running Beonux, as the installer does, and says when it could not. It said that all was in order in every case.
+- `repair-boot` puts the disk into the start list of the computer again, at the front. All files were there, and the disk could still come after the network and never start.
 - `repair-boot` says when no start partition is mounted, and how to find, mount and name it. With `--dry-run` it does not say that something was written.
 - The disk is locked again also when you stop at the question for the passphrase.
 - `check-fs` unlocks the disk first and locks it again. It could not check an installed Beonux.

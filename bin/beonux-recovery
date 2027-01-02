@@ -264,6 +264,17 @@ list_start_files() {
 
 # The start program comes from the start partition of the running Beonux, as the installer takes it.
 # Another one may not be the one that this computer trusts. It ends with 1 if nothing was there to copy.
+# Without its own entry the disk comes last in the list of the firmware, behind the network, or is not
+# there at all. This is how the installer writes it. The files that it copies are replaced right after.
+name_disk_to_firmware() {
+    local order=(bootctl install "--esp-path=${EFI_DIR}" --random-seed=no --make-entry-directory=no)
+    if [ "$DRY_RUN" = "1" ]; then
+        run_cmd "${order[@]}"
+    elif [ ! -d "${BEONUX_EFIVARS:-/sys/firmware/efi/efivars}" ] || ! "${order[@]}" >/dev/null 2>&1; then
+        log "The computer did not take the disk into its start list. If it does not start from the disk, choose the disk in the start menu of the computer."
+    fi
+}
+
 refresh_start_program() {
     local own="${BEONUX_RUNNING_START:-}" files file
     [ -n "$own" ] || own="$(bootctl --print-esp-path 2>/dev/null)" || own=""
@@ -277,10 +288,11 @@ refresh_start_program() {
     fi
     files="$(list_start_files "${own}/EFI")" ||
         die "The start program of the running system is missing, so nothing was written. Make the USB stick again, and try again from it."
+    name_disk_to_firmware
     while IFS= read -r file; do
         copy_start_file "${own}/EFI/${file}" "${EFI_DIR}/EFI/${file}" || {
             rm -f "${EFI_DIR}/EFI/${file}.tmp"
-            die "The start program could not be written. See whether ${EFI_DIR} is full or may only be read."
+            die "The start program could not be written, and without it the disk may not start. See whether ${EFI_DIR} is full or may only be read, and try again."
         }
     done <<< "$files"
     [ "$DRY_RUN" = "1" ] || log "The start program is written again."

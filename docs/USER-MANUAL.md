@@ -64,7 +64,7 @@ Start from the USB stick, because the running system cannot replace its own star
 
 1. `lsblk -o PATH,SIZE,PARTTYPENAME` shows the partitions. Take the one of your disk that is an `EFI System`, and not that of the stick.
 2. `sudo mount PARTITION /mnt`, with its path in the place of `PARTITION`.
-3. `sudo beonux-recovery --efi /mnt repair-boot` copies the start program from the stick to your disk.
+3. `sudo beonux-recovery --efi /mnt repair-boot` copies the start program from the stick to your disk. It also puts the disk at the front of the start list of the computer.
 
 Without step 2 the program says so and writes nothing.
 
@@ -77,6 +77,7 @@ Without step 2 the program says so and writes nothing.
 | What you see | What helps |
 | :--- | :--- |
 | "only an administrator can see this" | Put `sudo` before the command |
+| "The computer did not take the disk into its start list" | Switch on and choose the disk in the start menu of the computer. Its key is often F12, F10 or Esc, and Option on a Mac |
 | "No start partition is mounted" | Mount it and name it with `--efi`, as in [Repair the start menu](#repair-the-start-menu) |
 | "A disk is already unlocked" | Leave the repair shell in the other window, or restart the computer |
 | "No version of Beonux was found" | The start partition is not where the program looks. Mount it and name it with `--efi` |
