@@ -60,7 +60,13 @@ The shell is that of the installed system, with the programs of the running one.
 
 ## Repair the start menu
 
-`sudo beonux-recovery --efi /mnt repair-boot` copies the start program from the USB stick to your disk. Your versions stay as they are. Do it from the USB stick, because the running system cannot replace its own.
+Start from the USB stick, because the running system cannot replace its own start program. Your versions stay as they are.
+
+1. `lsblk -o PATH,SIZE,PARTTYPENAME` shows the partitions. Take the one of your disk that is an `EFI System`, and not that of the stick.
+2. `sudo mount PARTITION /mnt`, with its path in the place of `PARTITION`.
+3. `sudo beonux-recovery --efi /mnt repair-boot` copies the start program from the stick to your disk.
+
+Without step 2 the program says so and writes nothing.
 
 ## Step by step
 
@@ -71,6 +77,8 @@ The shell is that of the installed system, with the programs of the running one.
 | What you see | What helps |
 | :--- | :--- |
 | "only an administrator can see this" | Put `sudo` before the command |
+| "No start partition is mounted" | Mount it and name it with `--efi`, as in [Repair the start menu](#repair-the-start-menu) |
+| "A disk is already unlocked" | Leave the repair shell in the other window, or restart the computer |
 | "No version of Beonux was found" | The start partition is not where the program looks. Mount it and name it with `--efi` |
 | "No version on this disk has passed its trial" | No version has passed its trial yet. Name one with `--slot`, or install again from the USB stick |
 | "This disk has one version only" | There is nothing to go back to |

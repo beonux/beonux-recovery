@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from stand_ins import CLI, NO_FIRMWARE, folder_of, run
 
@@ -23,6 +24,11 @@ class TestChoices(unittest.TestCase):
         self.root = Path(made.name)
         self.efi = self.root / "efi"
         self.efi.mkdir()
+        # A folder stands for the start partition, so a stand-in says that one is mounted there.
+        path = folder_of(self.root / "mounts", findmnt='echo "$*" >> "${MOUNTS:-/dev/null}"; printf "%b" "${MOUNTED-vfat\\n}"; [ -n "${MOUNTED-vfat}" ]')
+        mounted = mock.patch.dict(os.environ, PATH=path)
+        mounted.start()
+        self.addCleanup(mounted.stop)
 
     def systems(self, *names: str) -> None:
         """Put systems on the start partition."""
@@ -198,6 +204,49 @@ class TestChoices(unittest.TestCase):
         self.assertIn("The start program of the running system stays as it is.", said)
         self.assertFalse((self.efi / "EFI").exists())
 
+    def test_a_folder_that_is_no_start_partition_gets_nothing(self) -> None:
+        """Somebody forgot to mount it. The files went into a plain folder, and all was said to be in order."""
+        self.systems("beonux-recovery.efi")
+        stick = str(self.stick("EFI/Linux/beonux_0.0.2.efi"))
+        before = sorted(self.efi.rglob("*"))
+        for mounted in ("", "ext4\n", "autofs\n", "exfat\n"):
+            with self.subTest(mounted=mounted):
+                said = self.said("repair-boot", code=1, BEONUX_RUNNING_START=stick, MOUNTED=mounted)
+                self.assertIn(f"No start partition is mounted at {self.efi}, so nothing was written.", said)
+                self.assertIn("sudo mount PARTITION /mnt", said)
+                self.assertNotIn("in order", said)
+                self.assertEqual(sorted(self.efi.rglob("*")), before)
+        asked = self.root / "asked"
+        # systemd mounts it at the first look, and then two are named.
+        said = self.said("repair-boot", BEONUX_RUNNING_START=stick, MOUNTED="autofs\nvfat\n", MOUNTS=str(asked))
+        self.assertIn("The start menu is in order.", said)
+        self.assertEqual(asked.read_text(encoding="utf-8"), f"-no FSTYPE --mountpoint {self.efi}\n")
+
+    def test_from_the_stick_it_says_how_to_name_the_disk(self) -> None:
+        """It told a person who had started from the stick to start from a stick."""
+        said = self.said("repair-boot", BEONUX_RUNNING_START=str(self.efi))
+        for words in ("sudo mount PARTITION /mnt", "sudo beonux-recovery --efi /mnt repair-boot", "lsblk -o PATH,SIZE,PARTTYPENAME"):
+            self.assertIn(words, said)
+
+    def test_a_trial_run_says_of_nothing_that_it_was_written(self) -> None:
+        """Nothing was."""
+        self.systems("beonux-recovery.efi")
+        said = self.said("--dry-run", "repair-boot", BEONUX_RUNNING_START=str(self.stick("EFI/Linux/beonux_0.0.2.efi")))
+        self.assertIn("[dry-run] cp ", said)
+        self.assertNotIn("is written again", said)
+        self.assertNotIn("in order", said)
+
+    def test_a_stick_without_a_start_program_is_an_error(self) -> None:
+        """Both folders were there and one was empty, and all was said to be in order."""
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        for name in ("EFI/BOOT/BOOTX64.EFI", "EFI/systemd/systemd-bootx64.efi"):
+            with self.subTest(missing=name):
+                (stick / name).rename(self.root / "away")
+                said = self.said("repair-boot", code=1, BEONUX_RUNNING_START=str(stick))
+                (self.root / "away").rename(stick / name)
+                self.assertIn("The start program of the running system is missing, so nothing was written.", said)
+                self.assertFalse((self.efi / "EFI").exists())
+
     def test_a_start_program_that_cannot_be_written_is_told(self) -> None:
         """It said that all was in order."""
         stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
@@ -247,7 +296,7 @@ class TestChoices(unittest.TestCase):
         hook = ROOT / "mkinitcpio/install/beonux-recovery"
         words = f'add_binary() {{ echo "$1"; }}; add_runscript() {{ echo hook; }}; source "{hook}"; build; help'
         said = subprocess.run(["bash", "-c", words], capture_output=True, text=True, check=True).stdout.splitlines()
-        self.assertEqual(said[:7], ["/usr/bin/beonux-recovery", "btrfs", "cryptsetup", "lsblk", "blkid", "sha256sum", "hook"])
+        self.assertEqual(said[:8], ["/usr/bin/beonux-recovery", "btrfs", "cryptsetup", "lsblk", "blkid", "sha256sum", "findmnt", "hook"])
         self.assertIn("recovery Unified Kernel Image", said[-1])
 
 

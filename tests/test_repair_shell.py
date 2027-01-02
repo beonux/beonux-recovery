@@ -16,8 +16,9 @@ esac'''
 
 LOCK = '''case "$1" in
   isLuks) exit "$PLAIN" ;;
-  open) exit "$REFUSED" ;;
-  close) exit "$STUCK" ;;
+  status) [ -e "$OPEN" ] || exit 4 ;;
+  open) [ "$REFUSED" = 0 ] && touch "$OPEN"; [ -z "$EARLY" ] || kill -s "$EARLY" "$PPID"; exit "$REFUSED" ;;
+  close) [ -e "$OPEN" ] || exit 4; [ "$STUCK" = 0 ] && rm "$OPEN"; exit "$STUCK" ;;
 esac'''
 
 
@@ -49,11 +50,11 @@ class TestRepairShell(unittest.TestCase):
         said, target = self.root / "said", self.root / "target"
         said.unlink(missing_ok=True)
         names = {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "SAID": str(said), "TARGET": str(target), "FOLDER": folder,
-                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "ROOT": ROOT, "INSTALLED": "", "REFUSED": "0", "DAMAGED": "no disk"} | more
+                 "DISK": "/dev/mapper/beonux-recovery-root" if locked else disk, "PLAIN": "0" if locked else "1", "STUCK": "0", "STOP": "", "EARLY": "", "OPEN": str(self.root / "open"), "ROOT": ROOT, "INSTALLED": "", "REFUSED": "0", "DAMAGED": "no disk"} | more
         done = subprocess.run(["bash", str(CLI), "--root", str(target), *options, command, *(["--device", disk] if disk else [])],
                               capture_output=True, text=True, env=os.environ | names, check=False)
         asked = said.read_text().replace(str(target), "TARGET").splitlines() if said.exists() else []
-        return done.returncode, done.stdout + done.stderr, [line for line in asked if "isLuks" not in line]
+        return done.returncode, done.stdout + done.stderr, [line for line in asked if "isLuks" not in line and "cryptsetup status" not in line]
 
     def test_the_repair_shell_opens_on_the_one_volume_of_beonux(self) -> None:
         """It once asked for four volumes that no Beonux has, and stopped at the first."""
@@ -79,15 +80,37 @@ class TestRepairShell(unittest.TestCase):
                 self.assertEqual(code, 130, said)
                 self.assertEqual(asked[-2:], ["umount --recursive TARGET", "cryptsetup close beonux-recovery-root"])
 
+    def test_a_stop_at_the_passphrase_locks_the_disk_too(self) -> None:
+        """Between the lock and the next step nothing closed it again."""
+        for command in ("chroot", "check-fs"):
+            for stop in ("INT", "HUP", "TERM"):
+                with self.subTest(command=command, stop=stop):
+                    code, said, asked = self.shell(command=command, locked=True, EARLY=stop)
+                    self.assertEqual(code, 130, said)
+                    self.assertEqual(asked[-1], "cryptsetup close beonux-recovery-root")
+                    self.assertFalse((self.root / "open").exists())
+
+    def test_a_disk_that_another_window_opened_stays_open(self) -> None:
+        """Somebody works on it there. This window touches nothing."""
+        (self.root / "open").touch()
+        for command in ("chroot", "check-fs"):
+            with self.subTest(command=command):
+                code, said, asked = self.shell(command=command, locked=True)
+                self.assertEqual((code, asked), (1, []), said)
+                self.assertIn("A disk is already unlocked. Leave the repair shell in the other window", said)
+                self.assertTrue((self.root / "open").exists())
+
     def test_a_disk_that_stays_open_is_told(self) -> None:
         """Another program may still use it. The person has to know."""
         self.assertIn("The disk is still unlocked. Restart the computer", self.shell(locked=True, STUCK="5")[1])
+        (self.root / "open").unlink()
 
     def test_a_wrong_passphrase_says_what_to_do(self) -> None:
         """Nothing is mounted then."""
         code, said, asked = self.shell(locked=True, REFUSED="2")
         self.assertEqual((code, asked), (1, ["cryptsetup open /dev/disk3 beonux-recovery-root"]))
         self.assertIn("The disk is still locked. Try again, with your passphrase or your recovery key.", said)
+        self.assertNotIn("still unlocked", said)
 
     def test_a_damaged_disk_says_what_to_do_and_is_locked_again(self) -> None:
         """The check of the disk is the next step."""

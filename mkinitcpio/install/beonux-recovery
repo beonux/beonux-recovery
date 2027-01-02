@@ -9,6 +9,7 @@ build() {
     add_binary lsblk
     add_binary blkid
     add_binary sha256sum
+    add_binary findmnt
     add_runscript
 }
 

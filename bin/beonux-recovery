@@ -244,33 +244,54 @@ copy_start_file() {
         run_cmd cp "$1" "${2}.tmp" && run_cmd sync "${2}.tmp" && run_cmd mv "${2}.tmp" "$2"
 }
 
+# How to come to the start partition of another disk.
+NAME_IT="lsblk -o PATH,SIZE,PARTTYPENAME shows it as EFI System. Then type: sudo mount PARTITION /mnt, and sudo beonux-recovery --efi /mnt repair-boot"
+
+# Without this the files would go into a plain folder when somebody forgot to mount the partition.
+# systemd mounts it at the first look, and then findmnt names autofs as well.
+need_start_partition() {
+    { [ -d "${EFI_DIR}/." ] && findmnt -no FSTYPE --mountpoint "$EFI_DIR" 2>/dev/null | grep -x vfat >/dev/null; } ||
+        die "No start partition is mounted at ${EFI_DIR}, so nothing was written. ${NAME_IT}"
+}
+
+# The start programs of the running Beonux, one in each line. Each of the two folders must have one.
+list_start_files() {
+    local folder
+    for folder in BOOT systemd; do
+        (cd "$1" && find "$folder" -type f -iname '*.efi' | sort | grep .) || return 1
+    done
+}
+
 # The start program comes from the start partition of the running Beonux, as the installer takes it.
 # Another one may not be the one that this computer trusts. It ends with 1 if nothing was there to copy.
 refresh_start_program() {
-    local own="${BEONUX_RUNNING_START:-}" file
+    local own="${BEONUX_RUNNING_START:-}" files file
     [ -n "$own" ] || own="$(bootctl --print-esp-path 2>/dev/null)" || own=""
     if [ -n "$own" ] && [ "$own" -ef "$EFI_DIR" ]; then
-        log "The start program of the running system stays as it is. To write it again, start Beonux from a USB stick."
+        log "The start program of the running system stays as it is. To write that of another disk, start Beonux from a USB stick and name the start partition of the disk. ${NAME_IT}"
         return 1
     fi
     if [ -z "$own" ] || [ -z "$(EFI_DIR="$own" list_uki_entries)" ] || [ ! -d "${own}/EFI/systemd" ] || [ ! -d "${own}/EFI/BOOT" ]; then
         log "Only a running Beonux can write the start program again, so it stays as it is. Start Beonux from a USB stick, and try again there."
         return 1
     fi
+    files="$(list_start_files "${own}/EFI")" ||
+        die "The start program of the running system is missing, so nothing was written. Make the USB stick again, and try again from it."
     while IFS= read -r file; do
         copy_start_file "${own}/EFI/${file}" "${EFI_DIR}/EFI/${file}" || {
             rm -f "${EFI_DIR}/EFI/${file}.tmp"
             die "The start program could not be written. See whether ${EFI_DIR} is full or may only be read."
         }
-    done < <(cd "${own}/EFI" && find BOOT systemd -type f -iname '*.efi' | sort)
-    log "The start program is written again."
+    done <<< "$files"
+    [ "$DRY_RUN" = "1" ] || log "The start program is written again."
 }
 
 cmd_repair_boot() {
     local is_written=1
+    need_start_partition
     refresh_start_program || is_written=0
     cmd_install_entry
-    [ "$is_written" = 0 ] || log "The start menu is in order."
+    [ "$is_written" = 0 ] || [ "$DRY_RUN" = "1" ] || log "The start menu is in order."
 }
 
 # The partition with the files of Beonux, by its type. One that is in use belongs to the running system.
@@ -293,8 +314,16 @@ is_locked() {
     command -v cryptsetup >/dev/null 2>&1 && cryptsetup isLuks "$1" 2>/dev/null
 }
 
-# Opens the lock of a disk. More words go to cryptsetup.
+is_open() {
+    cryptsetup status "$(basename "$OPENED")" >/dev/null 2>&1
+}
+
+# Opens the lock of a disk. More words go to cryptsetup. From here on the disk is locked again however
+# the program ends, and never one that another window has opened.
 open_lock() {
+    is_open && die "A disk is already unlocked. Leave the repair shell in the other window, or restart the computer."
+    trap 'close_lock "$OPENED"' EXIT
+    trap 'exit 130' INT TERM HUP
     log "This disk is locked. Type your passphrase or your recovery key."
     run_cmd cryptsetup open "${@:2}" "$1" "$(basename "$OPENED")" ||
         die "The disk is still locked. Try again, with your passphrase or your recovery key."
@@ -302,7 +331,7 @@ open_lock() {
 
 # Leave nothing open behind, so that a second try starts like the first one.
 close_lock() {
-    if [ "$1" = "$OPENED" ]; then
+    if [ "$1" = "$OPENED" ] && { [ "$DRY_RUN" = "1" ] || is_open; }; then
         run_cmd cryptsetup close "$(basename "$1")" || log "The disk is still unlocked. Restart the computer to lock it."
     fi
 }

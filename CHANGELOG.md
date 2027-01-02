@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - `repair-boot` copies the start program from the running Beonux, as the installer does, and says when it could not. It said that all was in order in every case.
+- `repair-boot` says when no start partition is mounted, and how to find, mount and name it. With `--dry-run` it does not say that something was written.
+- The disk is locked again also when you stop at the question for the passphrase.
 - `check-fs` unlocks the disk first and locks it again. It could not check an installed Beonux.
 - `chroot` and `check-fs` find the disk with your files by themselves. The manual named the wrong partition.
 - Without the rights of an administrator, `status`, `slots`, `verify` and `rollback` say so. They said that no version of Beonux was there.
