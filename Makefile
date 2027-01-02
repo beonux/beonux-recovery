@@ -46,7 +46,7 @@ install:
 	@install -Dm755 scripts/build-recovery-uki.sh "$(BASE)/libexec/beonux-recovery/build-recovery-uki.sh"
 	@install -Dm644 efi/beonux-recovery.conf "$(BASE)/share/beonux-recovery/loader-entry.conf"
 	@install -Dm644 man/beonux-recovery.8 "$(BASE)/share/man/man8/beonux-recovery.8"
-	@install -Dm644 -t "$(BASE)/share/licenses/beonux-recovery" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm644 -t "$(BASE)/share/licenses/beonux-recovery" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
 	@install -Dm644 completions/beonux-recovery.bash "$(BASE)/share/bash-completion/completions/beonux-recovery"
 	@install -Dm644 completions/beonux-recovery.fish "$(BASE)/share/fish/vendor_completions.d/beonux-recovery.fish"
 	@install -Dm644 completions/_beonux-recovery "$(BASE)/share/zsh/site-functions/_beonux-recovery"
@@ -67,7 +67,7 @@ uninstall:
 		"$(BASE)/share/zsh/site-functions/_beonux-recovery" \
 		"$(BASE)/bin/beonux-recovery" "$(BASE)/libexec/beonux-recovery/build-recovery-uki.sh" \
 		"$(BASE)/share/beonux-recovery/loader-entry.conf" "$(BASE)/share/man/man8/beonux-recovery.8" \
-		"$(BASE)/share/licenses/beonux-recovery/MIT.txt" "$(BASE)/share/licenses/beonux-recovery/Apache-2.0.txt" \
+		"$(BASE)/share/licenses/beonux-recovery/GPL-3.0-or-later.txt" "$(BASE)/share/licenses/beonux-recovery/MIT.txt" "$(BASE)/share/licenses/beonux-recovery/Apache-2.0.txt" \
 		"$(DESTDIR)/etc/mkinitcpio.d/beonux-recovery.conf" "$(HOOKS)/hooks/beonux-recovery" \
 		"$(HOOKS)/install/beonux-recovery" "$(DESTDIR)/usr/share/libalpm/hooks/90-beonux-recovery.hook"
 	@for folder in libexec/beonux-recovery share/beonux-recovery share/licenses/beonux-recovery; do \

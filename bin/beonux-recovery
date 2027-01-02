@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-or-later
 # beonux-recovery: recovery for Beonux, by commands or a menu
 # Inspired by CachyOS-Recovery — supports A/B UKI rollback, Btrfs snapshot
 # listing, LUKS2 unlock,

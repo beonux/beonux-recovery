@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Beonux Recovery is under GPL 3.0 or later, as the other Beonux apps are. Its tests and scripts stay under MIT or Apache 2.0.
 - `repair-boot` copies the start program from the running Beonux, as the installer does, and says when it could not. It said that all was in order in every case.
 - `repair-boot` puts the disk into the start list of the computer again, at the front. All files were there, and the disk could still come after the network and never start.
 - `repair-boot` says when no start partition is mounted, and how to find, mount and name it. With `--dry-run` it does not say that something was written.

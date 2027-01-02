@@ -17,6 +17,7 @@ UNDER_PREFIX = {
     BUILDER,
     "share/beonux-recovery/loader-entry.conf",
     "share/licenses/beonux-recovery/Apache-2.0.txt",
+    "share/licenses/beonux-recovery/GPL-3.0-or-later.txt",
     "share/licenses/beonux-recovery/MIT.txt",
     "share/man/man8/beonux-recovery.8",
     "share/bash-completion/completions/beonux-recovery",

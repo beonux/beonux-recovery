@@ -1,5 +1,5 @@
 #!/usr/bin/ash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Early-userspace mkinitcpio hook for Beonux Recovery
 
 run_hook() {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-or-later
 # mkinitcpio install hook packaging Beonux recovery tools into the recovery UKI
 
 build() {
