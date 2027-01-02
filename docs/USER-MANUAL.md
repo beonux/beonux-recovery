@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Recovery: the manual
+# Beonux Recovery: user manual
 
 For a Beonux that does not start, or not well. Your files stay as they are in every step but the last one, where you are root yourself.
 
