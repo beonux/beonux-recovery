@@ -41,6 +41,13 @@ class TestChoices(unittest.TestCase):
 
     def said(self, *words: str, code: int = 0, **more: str) -> str:
         """Everything the program says. It must end with this code."""
+        if "repair-boot" in words or "menu" in words:
+            tool = self.root / "mount-query"
+            if not tool.exists():
+                folder_of(tool, findmnt='[ "$#" = 4 ] && [ "$1 $2 $3" = "-no FSTYPE --mountpoint" ] && '
+                                        '[ "$4" = "$TEST_EFI" ] && [ -n "$TEST_FS" ] && echo "$TEST_FS"')
+            more = {"TEST_FS": "vfat", **more, "TEST_EFI": str(self.efi),
+                    "PATH": f"{tool}:{more.get('PATH', os.environ['PATH'])}"}
         done = run("--efi", str(self.efi), *words, **more)
         self.assertEqual(done.returncode, code, done.stdout + done.stderr)
         return done.stdout + done.stderr
@@ -67,7 +74,7 @@ class TestChoices(unittest.TestCase):
     def test_a_key_from_before_the_question_is_no_answer(self) -> None:
         """A 2 that is typed while the start program is refreshed goes back to no other system."""
         self.systems("beonux-0.0.1.efi", "beonux-0.0.2+0-3.efi")
-        programs = folder_of(self.root / "bin", bootctl=f'touch "$LOG"; sleep 1; echo "{self.stick("EFI/Linux/beonux_0.0.2.efi")}"')
+        programs = folder_of(self.root / "bin", findmnt="echo vfat", bootctl=f'touch "$LOG"; sleep 1; echo "{self.stick("EFI/Linux/beonux_0.0.2.efi")}"')
         log = self.root / "log"
         ours, theirs = os.openpty()
         self.addCleanup(os.close, ours)
@@ -79,7 +86,11 @@ class TestChoices(unittest.TestCase):
             os.close(theirs)
             self.until_asked(ours)
             os.write(ours, b"4\n")
+            deadline = time.monotonic() + 10
             while not log.exists():
+                if time.monotonic() >= deadline:
+                    menu.kill()
+                    self.fail("Recovery never reached the simulated boot partition")
                 time.sleep(0.01)
             os.write(ours, b"2\n")
             self.assertIn("The start menu is in order.", self.until_asked(ours))
@@ -191,12 +202,45 @@ class TestChoices(unittest.TestCase):
 
     def test_only_a_running_beonux_lends_its_start_program(self) -> None:
         """Another system has one that this computer may not trust, and a running system does not replace its own."""
-        said = self.said("repair-boot", BEONUX_RUNNING_START=str(self.stick()))
+        said = self.said("repair-boot", code=1, BEONUX_RUNNING_START=str(self.stick()))
         self.assertIn("Only a running Beonux can write the start program again", said)
         self.assertNotIn("in order", said)
-        said = self.said("repair-boot", BEONUX_RUNNING_START=str(self.efi))
+        said = self.said("repair-boot", code=1, BEONUX_RUNNING_START=str(self.efi))
         self.assertIn("The start program of the running system stays as it is.", said)
+        self.assertIn("mount -t vfat", said)
+        self.assertIn("--efi", said)
         self.assertFalse((self.efi / "EFI").exists())
+
+    def test_repair_requires_a_mounted_fat_target(self) -> None:
+        """A directory and another filesystem cannot receive the boot files."""
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        for fs in ("", "btrfs"):
+            with self.subTest(fs=fs):
+                said = self.said("repair-boot", code=1, TEST_FS=fs, BEONUX_RUNNING_START=str(stick))
+                self.assertIn("--efi", said)
+                self.assertIn("mount -t vfat", said)
+                self.assertEqual(list(self.efi.iterdir()), [])
+
+    def test_dry_run_describes_only_the_planned_boot_repair(self) -> None:
+        """Print the commands without announcing a completed repair."""
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        said = self.said("repair-boot", "--dry-run", BEONUX_RUNNING_START=str(stick))
+        self.assertIn("[dry-run] cp", said)
+        self.assertNotIn("is written again", said)
+        self.assertNotIn("is in order", said)
+        self.assertEqual(list(self.efi.iterdir()), [])
+
+    def test_empty_bootloader_directories_stop_the_repair(self) -> None:
+        """A system image alone cannot replace the missing start program."""
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
+        for path in (stick / "EFI/BOOT/BOOTX64.EFI", stick / "EFI/systemd/systemd-bootx64.efi"):
+            with self.subTest(missing=path.name):
+                original = path.read_bytes()
+                path.unlink()
+                said = self.said("repair-boot", code=1, BEONUX_RUNNING_START=str(stick))
+                self.assertIn(".efi", said)
+                self.assertEqual(list(self.efi.iterdir()), [])
+                path.write_bytes(original)
 
     def test_a_start_program_that_cannot_be_written_is_told(self) -> None:
         """It said that all was in order."""
@@ -247,7 +291,7 @@ class TestChoices(unittest.TestCase):
         hook = ROOT / "mkinitcpio/install/beonux-recovery"
         words = f'add_binary() {{ echo "$1"; }}; add_runscript() {{ echo hook; }}; source "{hook}"; build; help'
         said = subprocess.run(["bash", "-c", words], capture_output=True, text=True, check=True).stdout.splitlines()
-        self.assertEqual(said[:7], ["/usr/bin/beonux-recovery", "btrfs", "cryptsetup", "lsblk", "blkid", "sha256sum", "hook"])
+        self.assertEqual(said[:8], ["/usr/bin/beonux-recovery", "btrfs", "cryptsetup", "lsblk", "blkid", "findmnt", "sha256sum", "hook"])
         self.assertIn("recovery Unified Kernel Image", said[-1])
 
 

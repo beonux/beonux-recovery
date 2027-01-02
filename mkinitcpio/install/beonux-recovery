@@ -8,6 +8,7 @@ build() {
     add_binary cryptsetup
     add_binary lsblk
     add_binary blkid
+    add_binary findmnt
     add_binary sha256sum
     add_runscript
 }

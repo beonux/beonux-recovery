@@ -8,7 +8,8 @@ from pathlib import Path
 
 CLI = Path(__file__).resolve().parent.parent / "bin" / "beonux-recovery"
 # An installed Beonux has one Btrfs volume without parts, so asking for a part fails as it does on a real disk.
-MOUNT = '''case "$*" in
+MOUNT = '''if [ "$2" = noatime ] && [ -n "$STOP_MOUNT" ]; then kill -s "$STOP_MOUNT" "$PPID"; fi
+case "$*" in
   *"$DAMAGED"*) exit 32 ;;
   *subvol=*) echo "mount: fsconfig() failed: No such file or directory" >&2; exit 32 ;;
   *"$DISK "*) mkdir -p "$TARGET/$FOLDER" ;;
@@ -16,7 +17,7 @@ esac'''
 
 LOCK = '''case "$1" in
   isLuks) exit "$PLAIN" ;;
-  open) exit "$REFUSED" ;;
+  open) [ -z "$STOP_OPEN" ] || kill -s "$STOP_OPEN" "$PPID"; exit "$REFUSED" ;;
   close) exit "$STUCK" ;;
 esac'''
 
@@ -83,6 +84,16 @@ class TestRepairShell(unittest.TestCase):
         """Another program may still use it. The person has to know."""
         self.assertIn("The disk is still unlocked. Restart the computer", self.shell(locked=True, STUCK="5")[1])
 
+    def test_an_interrupted_unlock_releases_only_a_mapping_it_opened(self) -> None:
+        """A signal arriving while cryptsetup runs must leave a failed or previously owned mapping alone."""
+        for command in ("check-fs", "chroot"):
+            for refused in ("0", "2"):
+                with self.subTest(command=command, refused=refused):
+                    code, said, asked = self.shell(command=command, locked=True, STOP_OPEN="TERM", REFUSED=refused)
+                    self.assertEqual(code, 130, said)
+                    self.assertTrue(asked[0].startswith("cryptsetup open "))
+                    self.assertEqual(asked[1:], ["cryptsetup close beonux-recovery-root"] if refused == "0" else [])
+
     def test_a_wrong_passphrase_says_what_to_do(self) -> None:
         """Nothing is mounted then."""
         code, said, asked = self.shell(locked=True, REFUSED="2")
@@ -94,6 +105,16 @@ class TestRepairShell(unittest.TestCase):
         code, said, asked = self.shell(locked=True, DAMAGED="-o noatime")
         self.assertEqual((code, asked[-1]), (1, "cryptsetup close beonux-recovery-root"))
         self.assertIn("The disk could not be opened. Check it with beonux-recovery check-fs --device /dev/disk3.", said)
+
+    def test_an_interrupted_mount_releases_only_its_own_mount(self) -> None:
+        """The return value from mount determines whether this invocation may unmount the target."""
+        for damaged in ("no disk", "-o noatime"):
+            with self.subTest(damaged=damaged):
+                code, said, asked = self.shell(locked=True, STOP_MOUNT="HUP", DAMAGED=damaged)
+                self.assertEqual(code, 130, said)
+                self.assertIn("mount -o noatime /dev/mapper/beonux-recovery-root TARGET", asked)
+                self.assertEqual("umount --recursive TARGET" in asked, damaged == "no disk")
+                self.assertEqual(asked[-1], "cryptsetup close beonux-recovery-root")
 
     def test_a_locked_disk_is_unlocked_for_the_check_and_locked_again(self) -> None:
         """Without this Btrfs finds nothing to check on an installed Beonux."""
@@ -116,6 +137,18 @@ class TestRepairShell(unittest.TestCase):
                 code, said, _ = self.shell(command=command, disk="")
                 self.assertEqual(code, 1)
                 self.assertIn("No disk with Beonux was found that is not in use.", said)
+
+    def test_an_arm64_root_is_found_and_two_architectures_require_a_choice(self) -> None:
+        """A PC or ARM recovery stick must recognise the installed root and leave an ambiguous choice to the person."""
+        arm = "b921b045-1df0-41c3-af44-4c6f280d3fae"
+        for command in ("check-fs", "chroot"):
+            with self.subTest(command=command):
+                code, said, asked = self.shell(command=command, disk="", INSTALLED=f"/dev/vdb2@{arm}")
+                self.assertEqual(code, 0, said)
+                self.assertTrue(any("/dev/vdb2" in line for line in asked))
+                code, said, _ = self.shell(command=command, disk="", INSTALLED=f"/dev/vdb2@{arm} /dev/vdc3@{ROOT}")
+                self.assertEqual(code, 1)
+                self.assertIn("More than one disk", said)
 
     def test_a_disk_without_beonux_is_refused_and_closed(self) -> None:
         """A backup disk may be a Btrfs volume too."""
