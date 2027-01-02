@@ -247,7 +247,7 @@ copy_start_file() {
 # The start program comes from the start partition of the running Beonux, as the installer takes it.
 # Another one may not be the one that this computer trusts. It ends with 1 if nothing was there to copy.
 refresh_start_program() {
-    local own="${BEONUX_RUNNING_START:-}" file dir
+    local own="${BEONUX_RUNNING_START:-}" file arch menus=() pair=() complete=0
     [ -n "$own" ] || own="$(bootctl --print-esp-path 2>/dev/null)" || own=""
     if [ -n "$own" ] && [ "$own" -ef "$EFI_DIR" ]; then
         log "The start program of the running system stays as it is. $MOUNT_HELP"
@@ -257,16 +257,21 @@ refresh_start_program() {
         log "Only a running Beonux can write the start program again, so it stays as it is. Start Beonux from a USB stick, and try again there."
         return 1
     fi
-    for dir in BOOT systemd; do
-        [ -n "$(find "${own}/EFI/${dir}" -type f -iname '*.efi' -print -quit)" ] ||
-            die "No .efi start program found in ${own}/EFI/${dir}."
+    for arch in X64 IA32 AA64; do
+        pair=()
+        for file in "BOOT/BOOT${arch}.EFI" "systemd/systemd-boot${arch,,}.efi"; do
+            if [[ -f "${own}/EFI/$file" && ! -L "${own}/EFI/$file" ]]; then pair+=("$file"); fi
+        done
+        if [ "${#pair[@]}" = 2 ]; then complete=1; fi
+        menus+=("${pair[@]}")
     done
-    while IFS= read -r file; do
+    [ "$complete" = 1 ] || die "No matching .efi start programs found in ${own}/EFI/BOOT and ${own}/EFI/systemd."
+    for file in "${menus[@]}"; do
         copy_start_file "${own}/EFI/${file}" "${EFI_DIR}/EFI/${file}" || {
             rm -f "${EFI_DIR}/EFI/${file}.tmp"
             die "The start program could not be written. See whether ${EFI_DIR} is full or may only be read."
         }
-    done < <(cd "${own}/EFI" && find BOOT systemd -type f -iname '*.efi' | sort)
+    done
     if [ "$DRY_RUN" != 1 ]; then log "The start program is written again."; fi
 }
 

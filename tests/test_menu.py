@@ -242,6 +242,20 @@ class TestChoices(unittest.TestCase):
                 self.assertEqual(list(self.efi.iterdir()), [])
                 path.write_bytes(original)
 
+    def test_a_repaired_disk_gets_only_the_start_menus(self) -> None:
+        """Keep unrelated files on the stick and restore each supported firmware menu by name."""
+        other = ("EFI/BOOT/notes.efi", "EFI/systemd/drivers/sample.efi")
+        stick = self.stick("EFI/Linux/beonux_0.0.2.efi", *other)
+        for arch in ("IA32", "AA64"):
+            for name in (f"EFI/BOOT/BOOT{arch}.EFI", f"EFI/systemd/systemd-boot{arch.lower()}.efi"):
+                (stick / name).write_text(name)
+        self.said("repair-boot", BEONUX_RUNNING_START=str(stick))
+        for arch in ("X64", "IA32", "AA64"):
+            for name in (f"EFI/BOOT/BOOT{arch}.EFI", f"EFI/systemd/systemd-boot{arch.lower()}.efi"):
+                self.assertEqual((self.efi / name).read_bytes(), (stick / name).read_bytes())
+        for name in other:
+            self.assertFalse((self.efi / name).exists(), name)
+
     def test_a_start_program_that_cannot_be_written_is_told(self) -> None:
         """It said that all was in order."""
         stick = self.stick("EFI/Linux/beonux_0.0.2.efi")
