@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Packaging beonux-recovery
 
@@ -28,7 +28,7 @@ The owner's signature, the checksums and the build on GitHub can each be checked
 
 ## Licence
 
-`MIT OR Apache-2.0`, both in `LICENSES/`.
+The installed program uses `GPL-3.0-or-later`. The package includes the full text in `/usr/share/licenses/beonux-recovery/GPL-3.0-or-later.txt` when installed with prefix `/usr`.
 
 ## Where the files go
 

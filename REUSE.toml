@@ -2,6 +2,15 @@ version = 1
 
 [[annotations]]
 path = ["**"]
-precedence = "aggregate"
+precedence = "closest"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
 SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+# The program and its installed files, including formats without a comment header.
+[[annotations]]
+path = ["bin/**", "completions/**", "efi/**", "man/**", "mkinitcpio/**", "pacman/**",
+        "scripts/build-recovery-uki.sh", "docs/USER-MANUAL.md", "docs/PACKAGING.md",
+        "README.md", "CITATION.cff", "LICENSE"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Sebastien Rousseau and Beonux contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

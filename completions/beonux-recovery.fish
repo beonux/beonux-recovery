@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 complete -c beonux-recovery -f
 complete -c beonux-recovery -n __fish_use_subcommand -a menu -d 'Choose from a list'
 complete -c beonux-recovery -n __fish_use_subcommand -a status -d 'Show both systems, the recovery entry and the mounts'

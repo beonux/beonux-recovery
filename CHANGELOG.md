@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The Recovery program and its installed files are licensed under GPL-3.0-or-later. The package installs the full licence text.
+
 - `repair-boot` copies the start program from the running Beonux, as the installer does, and says when it could not. It said that all was in order in every case.
 - `check-fs` unlocks the disk first and locks it again. It could not check an installed Beonux.
 - `chroot` and `check-fs` find the disk with your files by themselves. The manual named the wrong partition.

@@ -1,6 +1,6 @@
 #compdef beonux-recovery
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 local -a commands=(
     'menu:Choose from a list'
     'status:Show both systems, the recovery entry and the mounts'
